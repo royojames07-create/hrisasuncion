@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import JocosNotice from '@/components/JocosNotice';
 import { useHR } from '@/lib/client';
 import { PageHead, Loading, DataTable, Modal } from '@/components/ui';
 import PdsUpload from '@/components/PdsUpload';
@@ -49,6 +50,7 @@ export default function MasterList() {
         <button onClick={exportXlsx}>Download .xlsx</button>
         <button onClick={() => window.print()}>Print</button>
       </PageHead>
+      <JocosNotice />
       <div className="card noprint"><Filters value={filters} onChange={setFilters} settings={settings} /></div>
       <div className="card tight">
         <DataTable columns={columns} rows={rows} onRowClick={(e) => router.push(`/search?id=${e.id}`)} />

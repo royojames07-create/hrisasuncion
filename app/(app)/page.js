@@ -6,6 +6,7 @@ import {
   Users, UserCheck, UserMinus, ClipboardList, TrendingUp, Award, Gift, Hourglass, CalendarClock, Cake,
   ShieldCheck, AlertTriangle, ChevronRight,
 } from 'lucide-react';
+import JocosNotice from '@/components/JocosNotice';
 import { useHR, useCollection } from '@/lib/client';
 import { useUser } from '@/components/Shell';
 import { PageHead, Loading, CountTable, pct } from '@/components/ui';
@@ -17,7 +18,7 @@ const real = (x) => x && !['N/A', 'NONE', '-', '—'].includes(String(x).trim().
 // Colour follows the category (same colour on every chart and after filtering)
 const STATUS_COLOR = Object.fromEntries(EMPLOYMENT_STATUSES.map((s, i) => [s, SERIES[i]]));
 const SEX_COLOR = { Male: SERIES[0], Female: SERIES[1] };
-const SHORT = { 'REGULAR - PERMANENT': 'Regular / Permanent', 'JOB ORDER/CONTRACT OF SERVICE': 'Job Order / COS', CASUAL: 'Casual', COTERMINOUS: 'Coterminous', ELECTIVE: 'Elective', HONORARIUM: 'Honorarium' };
+const SHORT = { 'REGULAR - PERMANENT': 'Regular / Permanent', 'JOB ORDER': 'Job Order', 'CONTRACT OF SERVICE': 'Contract of Service', CASUAL: 'Casual', COTERMINOUS: 'Coterminous', ELECTIVE: 'Elective', HONORARIUM: 'Honorarium' };
 
 function useClock() {
   const [now, setNow] = useState(null);
@@ -123,6 +124,7 @@ export default function Dashboard() {
   return (
     <>
       <Hero user={user} />
+      <JocosNotice />
 
       <div className="grid g4" style={{ marginBottom: 16 }}>
         <Kpi icon={Users} label="Total employees" value={total} sub={`On record as of ${hr.longDate(asOf)}`} color={SERIES[0]} href="/master" />

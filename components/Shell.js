@@ -1,44 +1,59 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, createContext, useContext } from 'react';
+import {
+  LayoutDashboard, Search, UserPlus, Users, BellRing, ShieldCheck, ClipboardList, Landmark,
+  FileBadge, FileBarChart, Award, GraduationCap, History, ImagePlus, ScrollText, Settings,
+  LogOut, ChevronLeft, ChevronRight, Menu,
+} from 'lucide-react';
 import { Toaster } from './ui';
 import BrandMark from './BrandMark';
 import { APP_NAME } from '@/lib/brand';
 
 const NAV = [
   ['Records', [
-    ['/', 'Dashboard'],
-    ['/search', 'Employee Search'],
-    ['/encode', 'Encoding'],
-    ['/master', 'Master List'],
-    ['/alerts', 'Alerts'],
-    ['/checks', 'Data Check'],
+    ['/', 'Dashboard', LayoutDashboard],
+    ['/search', 'Employee Search', Search],
+    ['/encode', 'Encoding', UserPlus],
+    ['/master', 'Master List', Users],
+    ['/alerts', 'Alerts', BellRing],
+    ['/checks', 'Data Check', ShieldCheck],
   ]],
   ['Plantilla & CSC', [
-    ['/plantilla', 'Plantilla Items'],
-    ['/ighr', 'IGHR (CSC)'],
+    ['/plantilla', 'Plantilla Items', ClipboardList],
+    ['/ighr', 'IGHR (CSC)', Landmark],
   ]],
   ['Documents', [
-    ['/certificates', 'Certificates'],
-    ['/reports', 'Report Builder'],
+    ['/certificates', 'Certificates', FileBadge],
+    ['/reports', 'Report Builder', FileBarChart],
   ]],
   ['Performance & L&D', [
-    ['/ipcr', 'IPCR Ratings'],
-    ['/trainings', 'Trainings'],
-    ['/service', 'Service History'],
-    ['/photos', 'Photo Import'],
+    ['/ipcr', 'IPCR Ratings', Award],
+    ['/trainings', 'Trainings', GraduationCap],
+    ['/service', 'Service History', History],
+    ['/photos', 'Photo Import', ImagePlus],
   ]],
   ['System', [
-    ['/changelog', 'Change Log'],
-    ['/settings', 'Settings & Import'],
+    ['/changelog', 'Change Log', ScrollText],
+    ['/settings', 'Settings & Import', Settings],
   ]],
 ];
+
+const UserContext = createContext('HRMO staff');
+export const useUser = () => useContext(UserContext);
+
+function initials(name) {
+  return String(name).split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || 'HR';
+}
 
 export default function Shell({ user, children }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
+  const [mini, setMini] = useState(false);
   useEffect(() => setOpen(false), [path]);
+  useEffect(() => { try { setMini(localStorage.getItem('hris_nav_mini') === '1'); } catch {} }, []);
+  const toggleMini = () => { const v = !mini; setMini(v); try { localStorage.setItem('hris_nav_mini', v ? '1' : '0'); } catch {} };
 
   async function logout() {
     await fetch('/api/logout', { method: 'POST' });
@@ -46,30 +61,42 @@ export default function Shell({ user, children }) {
   }
 
   return (
-    <div className="shell">
+    <div className={'shell' + (mini ? ' mini' : '')}>
       <div className="topbar">
-        <button onClick={() => setOpen(!open)} aria-label="Menu">☰</button>
+        <button onClick={() => setOpen(!open)} aria-label="Menu"><Menu size={18} /></button>
         <b>{APP_NAME}</b>
       </div>
       <nav className={'side' + (open ? ' open' : '')}>
         <div className="brand">
-          <div className="seal"><BrandMark size={32} /></div>
-          <div><b>{APP_NAME}</b><span>LGU-Asuncion · HRMO</span></div>
+          <div className="seal"><BrandMark size={34} /></div>
+          <div className="brand-text"><b>{APP_NAME}</b><span>Municipality of Asuncion</span></div>
+          <button className="collapse" onClick={toggleMini} aria-label={mini ? 'Expand menu' : 'Collapse menu'} title={mini ? 'Expand menu' : 'Collapse menu'}>
+            {mini ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+          </button>
         </div>
         {NAV.map(([grp, items]) => (
           <div key={grp}>
             <div className="grp">{grp}</div>
-            {items.map(([href, label]) => (
-              <Link key={href} href={href} className={(href === '/' ? path === '/' : path.startsWith(href)) ? 'on' : ''}>{label}</Link>
-            ))}
+            {items.map(([href, label, Icon]) => {
+              const on = href === '/' ? path === '/' : path.startsWith(href);
+              return (
+                <Link key={href} href={href} className={'nav-item' + (on ? ' on' : '')} title={mini ? label : undefined}>
+                  <span className="nav-ico"><Icon size={18} strokeWidth={1.8} /></span>
+                  <span className="nav-label">{label}</span>
+                </Link>
+              );
+            })}
           </div>
         ))}
         <div className="who">
-          Signed in as <b style={{ color: '#fff' }}>{user}</b>
-          <div><button className="sm" onClick={logout}>Sign out</button></div>
+          <div className="who-card">
+            <span className="avatar">{initials(user)}</span>
+            <span className="who-text"><b>{user}</b><small>HRMO</small></span>
+          </div>
+          <button className="signout" onClick={logout} title="Sign out"><span className="nav-ico"><LogOut size={18} strokeWidth={1.8} /></span><span className="nav-label">Sign Out</span></button>
         </div>
       </nav>
-      <main className="main">{children}</main>
+      <main className="main"><UserContext.Provider value={user}>{children}</UserContext.Provider></main>
       <Toaster />
     </div>
   );

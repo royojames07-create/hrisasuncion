@@ -1,16 +1,65 @@
 'use client';
 import Link from 'next/link';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import {
+  Users, UserCheck, UserMinus, ClipboardList, TrendingUp, Award, Gift, Hourglass, CalendarClock, Cake,
+  ShieldCheck, AlertTriangle, ChevronRight,
+} from 'lucide-react';
 import { useHR, useCollection } from '@/lib/client';
+import { useUser } from '@/components/Shell';
 import { PageHead, Loading, CountTable, pct } from '@/components/ui';
+import { Donut, HBars, SERIES, NEUTRAL } from '@/components/Charts';
 import * as hr from '@/lib/hr';
 import { EMPLOYMENT_STATUSES } from '@/lib/fields';
 
 const real = (x) => x && !['N/A', 'NONE', '-', '—'].includes(String(x).trim().toUpperCase());
+// Colour follows the category (same colour on every chart and after filtering)
+const STATUS_COLOR = Object.fromEntries(EMPLOYMENT_STATUSES.map((s, i) => [s, SERIES[i]]));
+const SEX_COLOR = { Male: SERIES[0], Female: SERIES[1] };
+const SHORT = { 'REGULAR - PERMANENT': 'Regular / Permanent', 'JOB ORDER/CONTRACT OF SERVICE': 'Job Order / COS', CASUAL: 'Casual', COTERMINOUS: 'Coterminous', ELECTIVE: 'Elective', HONORARIUM: 'Honorarium' };
+
+function useClock() {
+  const [now, setNow] = useState(null);
+  useEffect(() => { setNow(new Date()); const t = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(t); }, []);
+  return now;
+}
+
+function Hero({ user }) {
+  const now = useClock();
+  const opts = { timeZone: 'Asia/Manila' };
+  const hour = now ? Number(now.toLocaleString('en-US', { ...opts, hour: 'numeric', hour12: false })) : 9;
+  const greet = hour < 12 ? 'Good morning,' : hour < 18 ? 'Good afternoon,' : 'Good evening,';
+  return (
+    <div className="hero">
+      <div>
+        <div className="greet">{greet}</div>
+        <h1>{user}</h1>
+        <span className="chip">● HRMO</span><span className="chip">Municipality of Asuncion</span>
+      </div>
+      <div className="clock">
+        <small>{now ? now.toLocaleDateString('en-US', { ...opts, weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) : ''}</small>
+        <b>{now ? now.toLocaleTimeString('en-US', { ...opts, hour: '2-digit', minute: '2-digit', second: '2-digit' }) : ' '}</b>
+      </div>
+    </div>
+  );
+}
+
+function Kpi({ icon: Icon, label, value, sub, color, href }) {
+  const router = useRouter();
+  return (
+    <div className={'kpi' + (href ? ' link' : '')} style={{ '--kpi': color }} onClick={href ? () => router.push(href) : undefined}>
+      <span className="k-ico"><Icon size={22} strokeWidth={1.8} /></span>
+      <div><div className="k-lbl">{label}</div><div className="k-val">{value}</div><div className="k-sub">{sub}</div></div>
+    </div>
+  );
+}
 
 export default function Dashboard() {
-  const { employees, settings, asOf, loading, error } = useHR();
+  const user = useUser();
+  const { employees, asOf, loading, error } = useHR();
   const plantilla = useCollection('plantilla');
+  const [allOffices, setAllOffices] = useState(false);
 
   const d = useMemo(() => {
     if (loading) return null;
@@ -18,42 +67,40 @@ export default function Dashboard() {
     const sep = employees.filter((e) => !hr.isActive(e));
     const matched = hr.matchPlantilla(plantilla.rows || [], employees);
     const ps = hr.plantillaSummary(matched);
-    const sexOf = (e) => e.sex || 'Sex not yet encoded';
-    const yearOf = (e) => {
-      if (!e.separationDate) return 'No separation date encoded';
-      const y = Number(e.separationDate.slice(0, 4)), now = Number(asOf.slice(0, 4));
-      return y <= now - 5 ? 'Earlier years' : String(y);
-    };
+    const sexOf = (e) => e.sex || 'Not encoded';
     const nowY = Number(asOf.slice(0, 4));
-    const yearOrder = [0, 1, 2, 3, 4].map((k) => String(nowY - k)).concat(['Earlier years', 'No separation date encoded']);
+    const yearOf = (e) => (!e.separationDate ? 'No date encoded' : Number(e.separationDate.slice(0, 4)) <= nowY - 5 ? 'Earlier years' : e.separationDate.slice(0, 4));
+    const yearOrder = [0, 1, 2, 3, 4].map((k) => String(nowY - k)).concat(['Earlier years', 'No date encoded']);
+    const statusItems = (rows) => hr.countBy(rows, (e) => e.employmentStatus || '(not encoded)', EMPLOYMENT_STATUSES)
+      .map((x) => ({ label: SHORT[x.label] || x.label, count: x.count, color: STATUS_COLOR[x.label] || NEUTRAL }));
+    const sexItems = (rows) => hr.countBy(rows, sexOf, ['Male', 'Female', 'Not encoded']).map((x) => ({ ...x, color: SEX_COLOR[x.label] || NEUTRAL }));
     return {
-      active, sep, ps,
-      byStatus: hr.countBy(active, (e) => e.employmentStatus || '(not encoded)', EMPLOYMENT_STATUSES),
-      sepStatus: hr.countBy(sep, (e) => e.employmentStatus || '(not encoded)', EMPLOYMENT_STATUSES),
-      bySex: hr.countBy(active, sexOf, ['Male', 'Female', 'Sex not yet encoded']),
-      sepSex: hr.countBy(sep, sexOf, ['Male', 'Female', 'Sex not yet encoded']),
+      active, sep, ps, matched,
+      byStatus: statusItems(active),
+      bySex: sexItems(active),
       byAge: hr.countBy(active, (e) => hr.ageGroup(e.age), hr.AGE_GROUPS),
       byYears: hr.countBy(active, (e) => hr.yearsGroup(e.yearsLgu), hr.YEARS_GROUPS),
       byOffice: hr.countBy(active, (e) => e.officeFull || '(no office)'),
+      sepStatus: statusItems(sep),
       sepReason: hr.countBy(sep, (e) => e.status, hr.REASONS),
       sepYear: hr.countBy(sep, yearOf, yearOrder),
+      sepSex: sexItems(sep),
       sepOffice: hr.countBy(sep, (e) => e.officeFull || '(no office)'),
       educ: [
-        { label: "With doctor's degree", count: active.filter((e) => real(e.doctor)).length },
-        { label: "With master's degree", count: active.filter((e) => real(e.master)).length },
-        { label: "With bachelor's degree", count: active.filter((e) => real(e.bachelor)).length },
-        { label: 'With civil service or other eligibility', count: active.filter((e) => real(e.eligibility)).length },
+        { label: "Doctor's degree", count: active.filter((e) => real(e.doctor)).length },
+        { label: "Master's degree", count: active.filter((e) => real(e.master)).length },
+        { label: "Bachelor's degree", count: active.filter((e) => real(e.bachelor)).length },
+        { label: 'Civil service / other eligibility', count: active.filter((e) => real(e.eligibility)).length },
       ],
       reminders: [
-        ['Step increments due (next 90 days)', hr.stepIncrements(employees, asOf).length, '/alerts'],
-        ['Loyalty awards (next 12 months)', hr.loyaltyAwards(employees, asOf).length, '/alerts'],
-        ['Retirement (next 12 months, or already 65)', hr.retirements(employees, asOf).length, '/alerts'],
-        ['Pre-Retirement Program (Regular & Casual, age 60+)', hr.preRetirement(employees, asOf).length, '/alerts'],
-        ['Contracts ending (next 30 days)', hr.contractsEnding(employees, asOf).length, '/alerts'],
-        ['Birthdays this month', hr.birthdaysThisMonth(employees, asOf).length, '/alerts'],
-        ['Employees with records needing attention', hr.dataChecks(employees, matched).rows.length, '/checks'],
-        ['Vacant plantilla items (permanent)', ps.permanent.vacant, '/plantilla'],
-        ['Plantilla rows to check', ps.toCheck, '/plantilla'],
+        [TrendingUp, 'Step increments due (next 90 days)', hr.stepIncrements(employees, asOf).length, '/alerts'],
+        [Award, 'Loyalty awards (next 12 months)', hr.loyaltyAwards(employees, asOf).length, '/alerts'],
+        [Hourglass, 'Retirement (next 12 months, or already 65)', hr.retirements(employees, asOf).length, '/alerts'],
+        [Gift, 'Pre-Retirement Program (age 60+)', hr.preRetirement(employees, asOf).length, '/alerts'],
+        [CalendarClock, 'Contracts ending (next 30 days)', hr.contractsEnding(employees, asOf).length, '/alerts'],
+        [Cake, 'Birthdays this month', hr.birthdaysThisMonth(employees, asOf).length, '/alerts'],
+        [ShieldCheck, 'Records needing attention', hr.dataChecks(employees, matched).rows.length, '/checks'],
+        [AlertTriangle, 'Plantilla rows to check', ps.toCheck, '/plantilla'],
       ],
     };
   }, [employees, plantilla.rows, asOf, loading]);
@@ -64,7 +111,7 @@ export default function Dashboard() {
   if (!total) {
     return (
       <>
-        <PageHead title="Employee Dashboard" />
+        <Hero user={user} />
         <div className="note">No employee records yet. Go to <Link href="/settings">Settings &amp; Import</Link> to import the Employees Directory workbook (.xlsx), or add employees one by one on the <Link href="/encode">Encoding</Link> page.</div>
       </>
     );
@@ -72,61 +119,74 @@ export default function Dashboard() {
 
   return (
     <>
-      <PageHead title="Employee Dashboard" sub={`As of ${hr.longDate(asOf)}. Figures update automatically from the employee records.`} />
+      <Hero user={user} />
+
       <div className="grid g4" style={{ marginBottom: 16 }}>
-        <div className="stat brand"><div className="v">{total}</div><div className="l">Total employees on record</div></div>
-        <div className="stat"><div className="v">{nA}</div><div className="l">Active</div></div>
-        <div className="stat"><div className="v">{nS}</div><div className="l">Separated</div></div>
-        <div className="stat"><div className="v">{pct(nA, total)}</div><div className="l">Active share</div></div>
+        <Kpi icon={Users} label="Total employees" value={total} sub={`On record as of ${hr.longDate(asOf)}`} color={SERIES[0]} href="/master" />
+        <Kpi icon={UserCheck} label="Active" value={nA} sub={`${pct(nA, total)} of all records`} color="#0f9d7a" href="/master" />
+        <Kpi icon={UserMinus} label="Separated" value={nS} sub="Resigned, retired, transferred, deceased" color={SERIES[1]} />
+        <Kpi icon={ClipboardList} label="Vacant permanent items" value={d.ps.permanent.vacant} sub={`${d.ps.permanent.filled} of ${d.ps.permanent.total} filled`} color={SERIES[6]} href="/plantilla" />
       </div>
 
-      <div className="split wide-side">
-        <div>
-          <div className="card">
-            <h2>Active employees</h2>
-            <div className="grid g2">
-              <CountTable title="By employment status" rows={d.byStatus} total={nA} />
-              <div>
-                <CountTable title="By sex" rows={d.bySex} total={nA} />
-                <div style={{ height: 14 }} />
-                <h3>Education and eligibility</h3>
-                <table><tbody>{d.educ.map((r) => <tr key={r.label}><td>{r.label}</td><td className="num">{r.count}</td><td className="num">{pct(r.count, nA)}</td></tr>)}</tbody></table>
-                <p className="small muted" style={{ marginTop: 6 }}>One employee can count in several rows.</p>
-              </div>
-              <CountTable title="By age group" rows={d.byAge} total={nA} />
-              <CountTable title="By years in the LGU" rows={d.byYears} total={nA} />
-            </div>
-            <div style={{ height: 16 }} />
-            <CountTable title="By present office assignment (largest first)" label="Office" rows={d.byOffice} total={nA} />
+      <div className="grid g3" style={{ marginBottom: 16 }}>
+        <div className="card chart-card"><h2>Employment status</h2><div className="sub">Active employees</div><Donut items={d.byStatus} centerLabel="Active employees" /></div>
+        <div className="card chart-card"><h2>Sex</h2><div className="sub">Active employees</div><Donut items={d.bySex} centerLabel="Active employees" /></div>
+        <div className="card chart-card"><h2>Permanent plantilla</h2><div className="sub">Filled and vacant items (separated incumbents count as vacant)</div>
+          <Donut items={[{ label: 'Filled', count: d.ps.permanent.filled, color: SERIES[0] }, { label: 'Vacant', count: d.ps.permanent.vacant, color: SERIES[1] }]} centerLabel="Permanent items" />
+        </div>
+      </div>
+
+      <div className="split wide-side" style={{ marginBottom: 16 }}>
+        <div className="grid g2">
+          <div className="card chart-card"><h2>Age group</h2><div className="sub">Active employees</div><HBars items={d.byAge} total={nA} /></div>
+          <div className="card chart-card"><h2>Years in the LGU</h2><div className="sub">Active employees</div><HBars items={d.byYears} total={nA} /></div>
+          <div className="card chart-card" style={{ gridColumn: '1 / -1' }}>
+            <h2>Present office assignment</h2><div className="sub">Active employees, largest first</div>
+            <HBars items={d.byOffice} total={nA} limit={allOffices ? undefined : 10} onMore={() => setAllOffices(true)} />
           </div>
-          <div className="card">
-            <h2>Separated employees <span className="muted small">(resigned, transferred out, retired, deceased)</span></h2>
-            {nS === 0 ? <p className="muted">No separated employees on record.</p> : (
-              <div className="grid g2">
-                <CountTable title="By employment status" rows={d.sepStatus} total={nS} />
-                <CountTable title="By reason for separation" rows={d.sepReason} total={nS} />
-                <CountTable title="By sex" rows={d.sepSex} total={nS} />
-                <CountTable title="By year of separation" rows={d.sepYear} total={nS} />
-                <div style={{ gridColumn: '1 / -1' }}><CountTable title="By office" label="Office" rows={d.sepOffice} total={nS} /></div>
-              </div>
-            )}
+          <div className="card chart-card" style={{ gridColumn: '1 / -1' }}>
+            <h2>Education and eligibility</h2><div className="sub">Active employees; one employee can count in several rows</div>
+            <HBars items={d.educ} total={nA} color={SERIES[2]} />
           </div>
         </div>
         <div className="card stick" style={{ position: 'sticky', top: 16 }}>
           <h2>Reminders and checks</h2>
-          {d.reminders.map(([label, n, href]) => (
-            <div className="reminder" key={label}>
-              <Link href={href} style={{ color: 'inherit' }}>{label}</Link>
-              <b className={n ? '' : 'muted'}>{n}</b>
-            </div>
+          {d.reminders.map(([Icon, label, n, href]) => (
+            <Link className="rem" href={href} key={label}>
+              <span className="r-ico"><Icon size={17} strokeWidth={1.8} /></span>
+              <span className="r-lbl">{label}</span>
+              <span className={'r-n' + (n ? '' : ' muted')}>{n}</span>
+              <ChevronRight size={16} className="muted" />
+            </Link>
           ))}
-          <div className="row" style={{ marginTop: 12 }}>
-            <Link className="btn sm" href="/alerts">Alerts →</Link>
-            <Link className="btn sm" href="/checks">Data Check →</Link>
-            <Link className="btn sm" href="/plantilla">Plantilla →</Link>
-          </div>
         </div>
       </div>
+
+      <h2 style={{ margin: '6px 0 12px' }}>Separated employees</h2>
+      {nS === 0 ? <div className="note">No separated employees on record.</div> : (
+        <div className="grid g3" style={{ marginBottom: 16 }}>
+          <div className="card chart-card"><h2>Reason for separation</h2><div className="sub">Separated employees</div><Donut items={d.sepReason} centerLabel="Separated" /></div>
+          <div className="card chart-card"><h2>Employment status</h2><div className="sub">Separated employees</div><Donut items={d.sepStatus} centerLabel="Separated" /></div>
+          <div className="card chart-card"><h2>Year of separation</h2><div className="sub">Separated employees</div><HBars items={d.sepYear.filter((x) => x.count)} total={nS} color={SERIES[1]} /></div>
+        </div>
+      )}
+
+      <details className="card more">
+        <summary>Show the detailed count tables</summary>
+        <div className="grid g2">
+          <CountTable title="Active by employment status" rows={hr.countBy(d.active, (e) => e.employmentStatus || '(not encoded)', EMPLOYMENT_STATUSES)} total={nA} />
+          <CountTable title="Active by sex" rows={d.bySex} total={nA} />
+          <CountTable title="Active by age group" rows={d.byAge} total={nA} />
+          <CountTable title="Active by years in the LGU" rows={d.byYears} total={nA} />
+          <div style={{ gridColumn: '1 / -1' }}><CountTable title="Active by office" label="Office" rows={d.byOffice} total={nA} /></div>
+          {nS > 0 && <>
+            <CountTable title="Separated by reason" rows={d.sepReason} total={nS} />
+            <CountTable title="Separated by year" rows={d.sepYear} total={nS} />
+            <CountTable title="Separated by sex" rows={d.sepSex} total={nS} />
+            <CountTable title="Separated by office" label="Office" rows={d.sepOffice} total={nS} />
+          </>}
+        </div>
+      </details>
     </>
   );
 }

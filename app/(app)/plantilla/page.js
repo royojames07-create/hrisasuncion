@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { useHR, useCollection, api } from '@/lib/client';
-import { PageHead, Loading, DataTable, Modal, attempt } from '@/components/ui';
+import { PageHead, Loading, DataTable, Modal, EmpPicker, attempt } from '@/components/ui';
 import { downloadXlsx } from '@/lib/importer';
 import * as hr from '@/lib/hr';
 
@@ -31,9 +31,15 @@ export default function Plantilla() {
   }, [matched, type, state, q]);
 
   async function save() {
-    const { id, empId, empName, empPosition, empStatus, empEmpStatus, match, checks, effectiveStatus, ...data } = edit;
+    const { id, empId, empName, empPosition, empStatus, empEmpStatus, match, checks, doneChecks, effectiveStatus, ...data } = edit;
     const ok = await attempt(() => (id ? api.update('plantilla', id, data) : api.create('plantilla', data)), 'Plantilla item saved.');
     if (ok) setEdit(null);
+  }
+  // Mark the current remarks of an item as checked (or show them again), saved right away
+  async function setReviewed(item, list) {
+    const { id, empId, empName, empPosition, empStatus, empEmpStatus, match, checks, doneChecks, effectiveStatus, ...data } = item;
+    const ok = await attempt(() => api.update('plantilla', id, { ...data, reviewedChecks: list }), list.length ? 'Marked as checked.' : 'Remarks shown again.');
+    if (ok) setEdit((e) => (e && e.id === id ? { ...e, reviewedChecks: list } : e));
   }
   async function remove() {
     if (!confirm('Delete this plantilla item?')) return;
@@ -73,18 +79,41 @@ export default function Plantilla() {
           { key: 'item', label: 'Item no.', sort: (r) => Number(r.itemNew || r.itemOld) || r.itemNew || r.itemOld, render: (r) => <span className="nowrap">{r.itemOld}{r.itemNew && r.itemNew !== r.itemOld ? ` / ${r.itemNew}` : ''}</span> },
           { key: 'position', label: 'Position title' },
           { key: 'incumbent', label: 'Incumbent (plantilla)' },
-          { key: 'empName', label: 'Employee records', render: (r) => r.empId ? <span><Link href={`/search?id=${r.empId}`} onClick={(e) => e.stopPropagation()}>{r.empName}</Link>{r.match && r.match !== 'Exact' && <span className="pill warn" style={{ marginLeft: 4 }}>close</span>}</span> : r.match ? <span className="pill bad">not found</span> : '' },
+          { key: 'empName', label: 'Employee records', render: (r) => r.empId ? <span><Link href={`/search?id=${r.empId}`} onClick={(e) => e.stopPropagation()}>{r.empName}</Link>{r.match === 'Linked' ? <span className="pill brand" style={{ marginLeft: 4 }}>linked</span> : r.match && r.match !== 'Exact' && <span className="pill warn" style={{ marginLeft: 4 }}>close</span>}</span> : r.match ? <span className="pill bad">not found</span> : '' },
           { key: 'sg27', label: 'SG', num: true, render: (r) => r.sg27 || r.sg26 },
           { key: 'step27', label: 'Step', num: true, render: (r) => r.step27 || r.step26 },
           { key: 'rate27', label: 'Rate/annum', num: true, sort: (r) => hr.num(r.rate27 || r.rate26), render: (r) => hr.money(r.rate27 || r.rate26) },
           { key: 'effectiveStatus', label: 'Status', render: statusPill },
-          { key: 'checks', label: 'What to check', sort: (r) => r.checks.length, render: (r) => <span className="small" style={{ color: 'var(--warn)' }}>{r.checks.join('; ')}</span> },
+          { key: 'checks', label: 'What to check', sort: (r) => r.checks.length, render: (r) => <span className="small"><span style={{ color: 'var(--warn)' }}>{r.checks.join('; ')}</span>{r.doneChecks?.length > 0 && <span className="muted">{r.checks.length ? ' · ' : ''}✓ {r.doneChecks.length} checked</span>}</span> },
         ]} />
       </div>
 
-      {edit && (
+      {edit && (() => { const live = matched.find((r) => r.id === edit.id); return (
         <Modal title={edit.id ? 'Edit plantilla item' : 'Add plantilla item'} onClose={() => setEdit(null)}>
-          {edit.checks?.length > 0 && <div className="note warn">{edit.checks.join('; ')}</div>}
+          {live && (live.checks.length > 0 || live.doneChecks.length > 0) && (
+            <div className="note warn">
+              {live.checks.length > 0 && <>
+                <b>What to check</b>
+                <ul style={{ margin: '4px 0 8px', paddingLeft: 18 }}>{live.checks.map((c) => <li key={c}>{c}</li>)}</ul>
+                <div className="small" style={{ marginBottom: 8 }}>Correct the plantilla below or the employee&rsquo;s record{live.empId && <> (<Link href={`/encode?id=${live.empId}`}>open employee record</Link>)</>}. If the difference is correct as it is, mark it as checked; the remark comes back only if the data changes.</div>
+                <button className="sm" onClick={() => setReviewed(live, [...(live.reviewedChecks || []), ...live.checks])}>Mark as checked</button>
+              </>}
+              {live.doneChecks.length > 0 && (
+                <div className="small" style={{ marginTop: live.checks.length ? 10 : 0 }}>
+                  ✓ Already checked: {live.doneChecks.join('; ')} <button className="sm link" onClick={() => setReviewed(live, [])}>Show again</button>
+                </div>
+              )}
+            </div>
+          )}
+          {edit.id && String(edit.incumbent || '').trim() && !/^VACANT|^NO APPROP/i.test(String(edit.incumbent).trim()) && (
+            <label className="f"><span>Employee in records (pick the right person if the name was not matched or was matched to the wrong one)</span>
+              <div className="row" style={{ flexWrap: 'nowrap' }}>
+                <EmpPicker employees={employees} value={edit.linkedEmpId || live?.empId || ''} onPick={(e) => setEdit({ ...edit, linkedEmpId: e.id })} style={{ flex: 1 }} />
+                {edit.linkedEmpId && <button className="sm" onClick={() => setEdit({ ...edit, linkedEmpId: '' })}>Unlink</button>}
+              </div>
+              <small>{edit.linkedEmpId ? 'Linked by hand — click Save to keep it.' : live?.match === 'Exact' ? 'Matched automatically.' : 'Matched by closest spelling. Pick the employee and click Save to confirm.'}</small>
+            </label>
+          )}
           <div className="fields">
             {FIELDS.map(([k, label, opts]) => (
               <label className="f" key={k} style={k === 'incumbent' || k === 'position' ? { gridColumn: '1 / -1' } : undefined}><span>{label}</span>
@@ -98,7 +127,7 @@ export default function Plantilla() {
             {edit.id && <button className="danger" onClick={remove}>Delete</button>}
           </div>
         </Modal>
-      )}
+      ); })()}
     </>
   );
 }

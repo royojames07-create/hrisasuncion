@@ -356,6 +356,7 @@ details.more > summary { cursor: pointer; color: var(--brand); font-weight: 600;
 .sr-date, .sr-signer { text-align: center; min-width: 200px; }
 .sr-date b, .sr-signer b { display: block; border-bottom: 1px solid #000; padding: 2px 6px; font-size: 12px; text-transform: uppercase; }
 .sr-date span, .sr-signer span { font-size: 10.5px; }
+.sr-signer b { text-transform: none; }
 .sr-signer .lbl { text-align: left; font-weight: 700; margin-bottom: 30px; }
 
 /* ---------- service history view ---------- */

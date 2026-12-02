@@ -9,9 +9,6 @@ const UserIcon = () => (
 const LockIcon = () => (
   <svg className="login-field-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
 );
-const InfoIcon = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10" /><path d="M12 16v-4M12 8h.01" /></svg>
-);
 
 export default function Login() {
   const [password, setPassword] = useState('');
@@ -39,7 +36,7 @@ export default function Login() {
       <div className="login-card">
         <div className="login-card-left">
           <div className="login-header">
-            <div className="login-brand-logo"><BrandMark size={34} /></div>
+            <div className="login-brand-logo"><BrandMark size={38} /></div>
             <span className="login-brand-text">{APP_NAME}</span>
           </div>
 
@@ -72,7 +69,7 @@ export default function Login() {
             <div className="login-divider">or</div>
             <div className="login-no-account">
               <p>Your name is recorded with every change you make.</p>
-              <span className="login-chip"><InfoIcon /> HRMO · LGU-Asuncion</span>
+              <span className="login-chip"><img src="/seal.png" alt="" width={18} height={18} style={{ borderRadius: '50%', background: '#fff' }} /> HRMO · LGU-Asuncion</span>
             </div>
           </div>
         </div>
@@ -80,7 +77,7 @@ export default function Login() {
         <div className="login-card-right" aria-hidden="true">
           <div className="right-bg-shape" />
           <div className="right-bg-watermark" />
-          <div className="right-main-image"><BrandMark size={150} /></div>
+          <div className="right-main-image"><BrandMark size={222} /></div>
         </div>
       </div>
     </div>

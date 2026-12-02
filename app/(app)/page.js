@@ -32,10 +32,13 @@ function Hero({ user }) {
   const greet = hour < 12 ? 'Good morning,' : hour < 18 ? 'Good afternoon,' : 'Good evening,';
   return (
     <div className="hero">
-      <div>
-        <div className="greet">{greet}</div>
-        <h1>{user}</h1>
-        <span className="chip">● HRMO</span><span className="chip">Municipality of Asuncion</span>
+      <div className="hero-id">
+        <span className="hero-seal"><img src="/seal.png" alt="Official seal of the Municipality of Asuncion" /></span>
+        <div>
+          <div className="greet">{greet}</div>
+          <h1>{user}</h1>
+          <span className="chip">● HRMO</span><span className="chip">Municipality of Asuncion</span>
+        </div>
       </div>
       <div className="clock">
         <small>{now ? now.toLocaleDateString('en-US', { ...opts, weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) : ''}</small>

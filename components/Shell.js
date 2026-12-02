@@ -70,7 +70,7 @@ export default function Shell({ user, children }) {
       </div>
       <nav className={'side' + (open ? ' open' : '')}>
         <div className="brand">
-          <div className="seal"><BrandMark size={34} /></div>
+          <div className="seal"><BrandMark size={42} /></div>
           <div className="brand-text"><b>{APP_NAME}</b><span>Municipality of Asuncion</span></div>
           <button className="collapse" onClick={toggleMini} aria-label={mini ? 'Expand menu' : 'Collapse menu'} title={mini ? 'Expand menu' : 'Collapse menu'}>
             {mini ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}

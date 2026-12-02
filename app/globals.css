@@ -249,9 +249,9 @@ button.sm, .btn.sm { padding: 3px 8px; font-size: 12px; }
 .login-chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 16px; font-size: 12px; font-weight: 600; color: #fff; background: linear-gradient(135deg, #1d70b8 0%, #4da7db 100%); box-shadow: 0 2px 8px rgba(29,112,184,.2); }
 .login-card-right { flex: .9; position: relative; overflow: hidden; background: #fff; display: flex; align-items: center; justify-content: center; }
 .right-bg-shape { position: absolute; z-index: 1; width: 160%; height: 140%; top: -20%; right: -30%; border-radius: 50%; background: linear-gradient(135deg, #1d70b8 0%, #4da7db 100%); }
-.right-bg-watermark { position: absolute; z-index: 2; pointer-events: none; width: 170%; aspect-ratio: 1; top: 50%; left: 55%; transform: translate(-30%, -50%); opacity: .08;
-  background-image: url('/seal.png'), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200' fill='none' stroke='%23ffffff'%3E%3Ccircle cx='100' cy='100' r='96' stroke-width='4'/%3E%3Ccircle cx='100' cy='100' r='70' stroke-width='2'/%3E%3Ccircle cx='100' cy='100' r='62' stroke-width='1' stroke-dasharray='3 5'/%3E%3Cpath d='M100 52l9 27h28l-23 17 9 27-23-17-23 17 9-27-23-17h28z' stroke-width='2'/%3E%3C/svg%3E"); background-size: contain, contain; background-repeat: no-repeat; background-position: center; }
-.right-main-image { position: relative; z-index: 3; width: 230px; height: 230px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; transform: translateX(10%); box-shadow: 0 15px 40px rgba(0,0,0,.15); }
+.right-bg-watermark { position: absolute; z-index: 2; pointer-events: none; width: 150%; aspect-ratio: 1; top: 50%; left: 55%; transform: translate(-30%, -50%); opacity: .1; filter: grayscale(1) brightness(3);
+  background-image: url('/seal.png'); background-size: contain; background-repeat: no-repeat; background-position: center; }
+.right-main-image { position: relative; z-index: 3; width: 250px; height: 250px; padding: 14px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; transform: translateX(10%); box-shadow: 0 15px 40px rgba(0,0,0,.15); }
 @media (max-width: 900px) { .login-card { flex-direction: column; max-width: 500px; height: auto; min-height: 600px; } .login-card-right { display: none; } .login-card-left { padding: 40px 30px; gap: 28px; } }
 @media (max-width: 480px) { .login-page-wrapper { padding: 12px; } .login-card { border-radius: 14px; min-height: auto; } .login-card-left { padding: 28px 20px; } .login-form-title { font-size: 20px; margin-bottom: 22px; } .login-page-wrapper .login-input { padding: 12px 52px 12px 42px; font-size: 13px; } .login-field-icon { left: 14px; } .login-brand-text { font-size: 16px; } }
 
@@ -374,3 +374,9 @@ details.more > summary { cursor: pointer; color: var(--brand); font-weight: 600;
 .sh-group table td, .sh-group table th { font-size: 12.5px; }
 .sh-group tr.flag td { background: #fffaf0; }
 .sh-group td.dates { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.hero .hero-id { display: flex; align-items: center; gap: 18px; }
+.hero .hero-seal { width: 78px; height: 78px; border-radius: 50%; background: #fff; padding: 3px; flex: none; box-shadow: 0 6px 18px rgba(0,0,0,.18); }
+.hero .hero-seal img { width: 100%; height: 100%; display: block; }
+@media (max-width: 700px) { .hero .hero-seal { width: 56px; height: 56px; } }
+.side .seal { overflow: hidden; }

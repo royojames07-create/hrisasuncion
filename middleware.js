@@ -13,4 +13,5 @@ export async function middleware(req) {
   return NextResponse.redirect(url);
 }
 
-export const config = { matcher: ['/((?!_next/|favicon.ico).*)'] };
+// Static files (tab icons, letterhead pictures, seal) load without signing in
+export const config = { matcher: ['/((?!_next/|favicon\\.ico|icon\\.svg|apple-icon\\.png|.*\\.(?:png|jpg|jpeg|svg|webp|ico)$).*)'] };

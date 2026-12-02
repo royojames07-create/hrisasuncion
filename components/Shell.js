@@ -32,9 +32,9 @@ const NAV = [
     ['/ipcr', 'IPCR Ratings', Award],
     ['/trainings', 'Trainings', GraduationCap],
     ['/service', 'Service History', History],
-    ['/photos', 'Photo Import', ImagePlus],
   ]],
   ['System', [
+    ['/photos', 'Photo Import', ImagePlus],
     ['/changelog', 'Change Log', ScrollText],
     ['/settings', 'Settings & Import', Settings],
   ]],

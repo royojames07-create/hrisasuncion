@@ -29,6 +29,7 @@ export default function Alerts() {
   const name = (e) => <Link href={`/search?id=${e.id}`}>{e.name}</Link>;
 
   const a = useMemo(() => ({
+    missingBasis: hr.stepIncrementsMissingBasis(employees),
     step: hr.stepIncrements(employees, asOf),
     loyalty: hr.loyaltyAwards(employees, asOf),
     retire: hr.retirements(employees, asOf),
@@ -40,7 +41,7 @@ export default function Alerts() {
   if (loading || error) return <Loading error={error} />;
 
   const sections = [
-    ['Step increments due (next 90 days)', 'Active Regular/Permanent and Coterminous employees only. Due every 3 years counted from the Date of Last Promotion (if none is encoded, from the permanent appointment or date of employment). Employees at step 8 are skipped.',
+    ['Step increments due (next 90 days)', 'Active Regular/Permanent and Coterminous employees only. Due every 3 years counted from the Date of Last Promotion/Appointment or the Date of Employment (Permanent/Regular), whichever is later. Employees at step 8 are skipped.',
       ['Employee', 'Office', 'Basis date', 'Step increment due'], a.step.map((x) => [x.emp, x.emp.office, x.basisLabel, hr.fmtDate(x.due)]), 'None in the next 90 days'],
     ['Loyalty awards (next 12 months)', 'Active Regular/Permanent and Coterminous employees only. 10 years of continuous service, then every 5 years.',
       ['Employee', 'Office', 'Date of employment', 'Milestone'], a.loyalty.map((x) => [x.emp, x.emp.office, hr.fmtDate(x.emp.doe), x.milestone]), 'None in the next 12 months'],
@@ -64,6 +65,12 @@ export default function Alerts() {
         <button onClick={exportAll}>Download .xlsx</button>
         <button onClick={() => window.print()}>Print</button>
       </PageHead>
+      {a.missingBasis.length > 0 && (
+        <div className="note warn">
+          {a.missingBasis.length} Regular/Permanent or Coterminous employee(s) have neither a Date of Last Promotion/Appointment nor a Date of Employment (Permanent/Regular), so their step increment cannot be computed:{' '}
+          {a.missingBasis.slice(0, 12).map((e, i) => <span key={e.id}>{i ? ', ' : ''}<Link href={`/encode?id=${e.id}`}>{e.name}</Link></span>)}{a.missingBasis.length > 12 ? ` and ${a.missingBasis.length - 12} more (see Data Check)` : ''}.
+        </div>
+      )}
       <div className="grid g2">
         {sections.map(([title, note, head, rows, empty]) => (
           <Section key={title} title={title} note={note} head={head} empty={empty} rows={rows.map((r) => [name(r[0]), ...r.slice(1)])} />

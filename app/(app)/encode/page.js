@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useHR, api } from '@/lib/client';
 import { PageHead, Loading, EmpPicker, Input, attempt, toast } from '@/components/ui';
+import PdsUpload from '@/components/PdsUpload';
 import { EMPLOYEE_FIELDS, REQUIRED } from '@/lib/fields';
 import * as hr from '@/lib/hr';
 
@@ -34,6 +35,7 @@ export default function Encode() {
   const [form, setForm] = useState({ status: 'Active' });
   const [busy, setBusy] = useState(false);
   const [tried, setTried] = useState(false);
+  const [pdsOpen, setPdsOpen] = useState(false);
 
   useEffect(() => {
     if (current) {
@@ -92,6 +94,7 @@ export default function Encode() {
   return (
     <>
       <PageHead title="Employee Encoding Form" sub="Fill in the fields, then click Save. Fields marked * are required. The CSC / IGHR panel shows what will go into the CSC file.">
+        <button className="primary" onClick={() => setPdsOpen(true)}>Upload PDS</button>
         <button onClick={loadNextIncomplete}>Load next employee with missing info</button>
         <Link className="btn" href="/encode">New employee</Link>
       </PageHead>
@@ -162,6 +165,7 @@ export default function Encode() {
           </div>
         </div>
       </div>
+      {pdsOpen && <PdsUpload onClose={() => setPdsOpen(false)} />}
     </>
   );
 }

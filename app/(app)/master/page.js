@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useHR } from '@/lib/client';
 import { PageHead, Loading, DataTable, Modal } from '@/components/ui';
+import PdsUpload from '@/components/PdsUpload';
 import Filters, { DEFAULT_FILTERS, applyFilters } from '@/components/Filters';
 import { LIST_COLUMNS, EMPLOYEE_FIELDS } from '@/lib/fields';
 import { downloadXlsx } from '@/lib/importer';
@@ -18,6 +19,7 @@ export default function MasterList() {
   const [filters, setFilters] = useState({ ...DEFAULT_FILTERS, coverage: 'All' });
   const [cols, setCols] = useState(DEFAULT_COLS);
   const [picking, setPicking] = useState(false);
+  const [pdsOpen, setPdsOpen] = useState(false);
 
   useEffect(() => { try { const c = JSON.parse(localStorage.getItem('hris_master_cols') || 'null'); if (Array.isArray(c) && c.length) setCols(c); } catch {} }, []);
   const saveCols = (c) => { setCols(c); try { localStorage.setItem('hris_master_cols', JSON.stringify(c)); } catch {} };
@@ -42,6 +44,7 @@ export default function MasterList() {
   return (
     <>
       <PageHead title="Master List" sub={`${rows.length} of ${employees.length} employees shown · click a row to open the profile · click a column heading to sort`}>
+        <button onClick={() => setPdsOpen(true)}>Upload PDS</button>
         <button onClick={() => setPicking(true)}>Choose columns</button>
         <button onClick={exportXlsx}>Download .xlsx</button>
         <button onClick={() => window.print()}>Print</button>
@@ -67,6 +70,7 @@ export default function MasterList() {
           </div>
         </Modal>
       )}
+      {pdsOpen && <PdsUpload onClose={() => setPdsOpen(false)} />}
     </>
   );
 }

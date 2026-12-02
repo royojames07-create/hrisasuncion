@@ -6,7 +6,7 @@ Web version of the LGU-Asuncion Employees Directory workbook, for the Municipal 
 
 | Area | Pages |
 |---|---|
-| Records | Dashboard, Employee Search (profile with photo), Encoding (add / correct, with the CSC panel and "load next incomplete"), Master List (filters, columns, .xlsx), Alerts (step increments, loyalty, retirement, contracts, birthdays, pre-retirement), Data Check |
+| Records | Dashboard, Employee Search (profile with photo), Encoding (add / correct, with the CSC panel and "load next incomplete"; Upload PDS to update an employee or enroll a new one from the CSC Personal Data Sheet in Excel), Master List (filters, columns, .xlsx), Alerts (step increments, loyalty, retirement, contracts, birthdays, pre-retirement), Data Check |
 | Plantilla & CSC | Plantilla Items (matched to employee records; separated incumbents count as vacant), IGHR (CSC) — Plantilla, Casual-Contractual and JO-COS lists with missing-information check, downloaded as .xlsx |
 | Documents | Certificate of Employment (with or without salary), Service Record and Report Builder (summary counts or employee lists, filters, signatories), all printed on the HRMO letterhead banner and contact footer — print or save as PDF |
 | Performance & L&D | IPCR Ratings (one by one or CSV upload with spelling-tolerant name matching), Trainings (one by one, or upload a .xlsx/.csv of training records or an attendance list), Service History (upload filled Service Record files in the HRMO template layout, organized view per office/station with date checks, and download the Service Record as .xlsx or print/PDF on the HRMO letterhead), Photo Import (many pictures at once, matched by file name) |

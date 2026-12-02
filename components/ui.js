@@ -56,15 +56,14 @@ export function EmpPicker({ employees, value, onPick, placeholder = 'Type a surn
   }, []);
   const matches = useMemo(() => {
     const words = q.toUpperCase().replace(/[.,]/g, ' ').split(/\s+/).filter(Boolean);
-    if (!words.length) return employees.slice(0, 30);
+    if (!words.length) return []; // the list opens only once something is typed
     return employees.filter((e) => { const n = e.name.replace(/[.,]/g, ' '); return words.every((w) => n.includes(w)); }).slice(0, 30);
   }, [q, employees]);
   const pick = (e) => { setQ(e.name); setOpen(false); onPick(e); };
   return (
     <div className="picker" ref={box} style={style}>
       <input value={q} placeholder={placeholder} autoFocus={autoFocus}
-        onChange={(e) => { setQ(e.target.value); setOpen(true); setHi(0); }}
-        onFocus={() => setOpen(true)}
+        onChange={(e) => { setQ(e.target.value); setOpen(e.target.value.trim().length > 0); setHi(0); }}
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown') { setHi((h) => Math.min(h + 1, matches.length - 1)); e.preventDefault(); }
           else if (e.key === 'ArrowUp') { setHi((h) => Math.max(h - 1, 0)); e.preventDefault(); }

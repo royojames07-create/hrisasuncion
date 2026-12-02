@@ -10,6 +10,7 @@ import {
 import { Toaster } from './ui';
 import BrandMark from './BrandMark';
 import { APP_NAME } from '@/lib/brand';
+import { prefetchCommon } from '@/lib/client';
 
 const NAV = [
   ['Records', [
@@ -53,6 +54,7 @@ export default function Shell({ user, children }) {
   const [mini, setMini] = useState(false);
   useEffect(() => setOpen(false), [path]);
   useEffect(() => { try { setMini(localStorage.getItem('hris_nav_mini') === '1'); } catch {} }, []);
+  useEffect(() => { prefetchCommon(); }, []);
   const toggleMini = () => { const v = !mini; setMini(v); try { localStorage.setItem('hris_nav_mini', v ? '1' : '0'); } catch {} };
 
   async function logout() {

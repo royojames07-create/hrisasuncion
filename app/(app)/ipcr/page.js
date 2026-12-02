@@ -37,7 +37,7 @@ function Upload({ onClose }) {
 
   async function read(file) {
     const text = await file.text();
-    const grid = parseCsvRatings(text).filter((r) => r.some((c) => String(c).trim()));
+    const grid = (await parseCsvRatings(text)).filter((r) => r.some((c) => String(c).trim()));
     const head = (grid[0] || []).map((h) => String(h).toLowerCase());
     const hasHead = head.some((h) => /employee|name/.test(h));
     const col = (re, dflt) => { const i = head.findIndex((h) => re.test(h)); return hasHead && i >= 0 ? i : dflt; };

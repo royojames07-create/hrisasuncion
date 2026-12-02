@@ -1,14 +1,28 @@
 import { NextResponse } from 'next/server';
+import { createHash } from 'crypto';
 import * as store from '@/lib/store';
 import { COLLECTIONS, newId, logChange } from '@/lib/server';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET(_req, { params }) {
+// Empty fields are left out to keep the download small (employee records are mostly blank optional fields).
+// An ETag lets the browser reuse what it already has when nothing changed (HTTP 304, nothing re-sent).
+function compact(rows) {
+  return rows.map((r) => {
+    const o = {};
+    for (const [k, v] of Object.entries(r)) if (v !== '' && v !== null && v !== undefined && !(Array.isArray(v) && v.length === 0)) o[k] = v;
+    return o;
+  });
+}
+export async function GET(req, { params }) {
   const c = params.collection;
   if (!COLLECTIONS.includes(c)) return NextResponse.json({ error: 'Unknown collection' }, { status: 404 });
-  if (c === 'photos') return NextResponse.json((await store.listIds(c)).map((id) => ({ id })));
-  return NextResponse.json(await store.list(c));
+  const data = c === 'photos' ? (await store.listIds(c)).map((id) => ({ id })) : compact(await store.list(c));
+  const body = JSON.stringify(data);
+  const etag = '"' + createHash('sha1').update(body).digest('base64url') + '"';
+  const headers = { 'Cache-Control': 'private, no-cache', ETag: etag, Vary: 'Cookie' };
+  if (req.headers.get('if-none-match') === etag) return new NextResponse(null, { status: 304, headers });
+  return new NextResponse(body, { status: 200, headers: { ...headers, 'Content-Type': 'application/json' } });
 }
 
 // Create one record ({ data }) or many ({ items: [...] }).

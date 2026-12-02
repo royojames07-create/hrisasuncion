@@ -11,6 +11,7 @@ const TEXT = [
   ['preparedBy', 'Reports – prepared by'], ['preparedByPosition', 'Reports – prepared by (position)'],
   ['certifiedBy', 'Reports – certified correct by'], ['certifiedByPosition', 'Reports – certified correct by (position)'],
   ['notedBy', 'Reports – noted by'], ['notedByPosition', 'Reports – noted by (position)'],
+  ['srSignatoryName', 'Service Record – certified correct by (blank = certificates signatory)'], ['srSignatoryPosition', 'Service Record – signatory position'],
 ];
 const IMPORTS = [['employees', 'Employee Records'], ['plantilla', 'Plantilla Items'], ['ipcr', 'IPCR Ratings'], ['trainings', 'Trainings'], ['service', 'Service History'], ['changelog', 'Change Log (history)']];
 

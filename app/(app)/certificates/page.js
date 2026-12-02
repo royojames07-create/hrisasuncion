@@ -2,8 +2,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useHR, useCollection } from '@/lib/client';
-import { PageHead, Loading, EmpPicker, LetterheadPage } from '@/components/ui';
+import { PageHead, Loading, EmpPicker, LetterheadPage, attempt } from '@/components/ui';
 import * as hr from '@/lib/hr';
+import ServiceRecordDoc from '@/components/ServiceRecordDoc';
+import { rowsFromRecord } from '@/lib/servicerecord';
+import { downloadServiceRecordXlsx } from '@/lib/srxlsx';
 
 function fullName(e) {
   const s = hr.splitName(e.name);
@@ -32,10 +35,8 @@ export default function Certificates() {
 
   const srRows = useMemo(() => {
     if (!e) return [];
-    const rows = (service.rows || []).filter((r) => r.employeeId === e.id).sort((a, b) => String(a.from).localeCompare(String(b.from)));
-    if (rows.length) return rows;
-    const isDaily = hr.isJoCos(e) || e.employmentStatus === 'HONORARIUM';
-    return [{ id: 'current', from: e.doePerm || e.doe, to: hr.isActive(e) ? '' : e.separationDate, designation: e.position, status: e.employmentStatus, salary: isDaily ? (e.dailyRate ? `${hr.money(e.dailyRate)}/day` : '') : e.actualSalary, station: e.stationFull || e.officeFull, branch: 'LGU', lwop: '', sepDate: hr.isActive(e) ? '' : e.separationDate, sepCause: hr.isActive(e) ? '' : e.status }];
+    const rows = (service.rows || []).filter((r) => r.employeeId === e.id);
+    return rows.length ? rows : rowsFromRecord(e);
   }, [e, service.rows]);
 
   if (loading || error) return <Loading error={error} />;
@@ -61,7 +62,8 @@ export default function Certificates() {
         </div>
         <div className="row">
           <button className="primary" disabled={!e} onClick={() => window.print()}>Print / Save as PDF</button>
-          {o.kind === 'Service Record' && e && <span className="small muted">{(service.rows || []).some((r) => r.employeeId === e.id) ? 'Using the rows on the Service History page.' : 'No Service History rows yet; the current record is used (date of employment to present).'}</span>}
+          {o.kind === 'Service Record' && e && <button onClick={() => attempt(() => downloadServiceRecordXlsx({ emp: e, rows: srRows, settings, date: o.date, sigName: o.sigName, sigPos: o.sigPos }), 'Service Record downloaded.')}>Download (.xlsx)</button>}
+          {o.kind === 'Service Record' && e && <span className="small muted">{(service.rows || []).some((r) => r.employeeId === e.id) ? 'Using the lines on the Service History page (edit them there).' : 'No Service History rows yet; the current record is used (date of employment to present).'}</span>}
         </div>
       </div>
 
@@ -85,38 +87,7 @@ export default function Certificates() {
         </LetterheadPage>
       )}
 
-      {e && o.kind === 'Service Record' && (
-        <LetterheadPage landscape>
-          <div className="title" style={{ marginBottom: 6 }}>Service Record</div>
-          <p style={{ textAlign: 'center', fontSize: 12, margin: '0 0 8px' }}>(To be accomplished by employer)</p>
-          <table style={{ marginBottom: 10, fontSize: 13 }}>
-            <tbody>
-              <tr><td style={{ width: 90 }}><b>NAME</b></td><td><b>{sp.last}</b><div className="small">(Surname)</div></td><td><b>{[sp.first, sp.ext].filter(Boolean).join(' ')}</b><div className="small">(Given name)</div></td><td><b>{e.cscMiddle || sp.middleInitial}</b><div className="small">(Middle name)</div></td></tr>
-              <tr><td><b>BIRTH</b></td><td colSpan={3}><b>{hr.longDate(e.birthdate) || '—'}</b><div className="small">(Date)</div></td></tr>
-            </tbody>
-          </table>
-          <p style={{ fontSize: 13 }}>This is to certify that the employee named hereinabove actually rendered services in this Office as shown by the service record below, each line of which is supported by appointment and other papers actually issued by this Office and approved by the authorities concerned.</p>
-          <table>
-            <thead>
-              <tr><th colSpan={2}>SERVICE (Inclusive dates)</th><th colSpan={3}>RECORD OF APPOINTMENT</th><th colSpan={2}>OFFICE / ENTITY / DIVISION</th><th rowSpan={2}>Leave w/o Pay</th><th colSpan={2}>SEPARATION</th></tr>
-              <tr><th>From</th><th>To</th><th>Designation</th><th>Status</th><th>Salary (Annual)</th><th>Station / Place of Assignment</th><th>Branch</th><th>Date</th><th>Cause</th></tr>
-            </thead>
-            <tbody>
-              {srRows.map((r) => (
-                <tr key={r.id}>
-                  <td className="nowrap">{hr.fmtDate(r.from)}</td><td className="nowrap">{hr.fmtDate(r.to) || r.to || 'Present'}</td><td>{r.designation}</td><td>{r.status}</td>
-                  <td className="num">{/\/day/.test(String(r.salary)) ? r.salary : hr.money(r.salary)}</td><td>{r.station}</td><td>{r.branch}</td><td>{r.lwop}</td><td className="nowrap">{hr.fmtDate(r.sepDate)}</td><td>{r.sepCause}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p style={{ fontSize: 12, marginTop: 10 }}>Issued in compliance with Executive Order No. 54 dated August 10, 1954, and in accordance with Circular No. 58 dated August 10, 1954 of the System.</p>
-          <div className="row sig-block" style={{ justifyContent: 'space-between', marginTop: 22, fontSize: 14 }}>
-            <div>{hr.longDate(o.date)}<div className="small">(Date)</div></div>
-            <div style={{ textAlign: 'center' }}><b style={{ textTransform: 'uppercase' }}>{o.sigName}</b><div>{o.sigPos}</div><div className="small">(Certified correct)</div></div>
-          </div>
-        </LetterheadPage>
-      )}
+      {e && o.kind === 'Service Record' && <ServiceRecordDoc emp={e} rows={srRows} date={o.date} sigName={o.sigName} sigPos={o.sigPos} />}
     </>
   );
 }

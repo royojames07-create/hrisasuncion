@@ -17,6 +17,8 @@ export async function POST(req, { params }) {
   if (!COLLECTIONS.includes(c) || c === 'changelog') return NextResponse.json({ error: 'Unknown collection' }, { status: 404 });
   const body = await req.json();
   if (Array.isArray(body.items)) {
+    // replaceEmployeeIds: remove those employees' existing records first (used by the Service Record upload)
+    if (Array.isArray(body.replaceEmployeeIds) && body.replaceEmployeeIds.length) await store.removeWhere(c, 'employeeId', body.replaceEmployeeIds.map(String));
     const items = body.items.map((it) => ({ ...it, id: it.id || newId() }));
     await store.bulk(c, items, false);
     const { log } = await import('@/lib/server');

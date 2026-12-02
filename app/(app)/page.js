@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Users, UserCheck, UserMinus, ClipboardList, TrendingUp, Award, Gift, Hourglass, CalendarClock, Cake,
-  ShieldCheck, AlertTriangle, ChevronRight,
+  ShieldCheck, AlertTriangle, ChevronRight, FileClock, Wallet,
 } from 'lucide-react';
 import JocosNotice from '@/components/JocosNotice';
 import { useHR, useCollection } from '@/lib/client';
@@ -18,7 +18,7 @@ const real = (x) => x && !['N/A', 'NONE', '-', '—'].includes(String(x).trim().
 // Colour follows the category (same colour on every chart and after filtering)
 const STATUS_COLOR = Object.fromEntries(EMPLOYMENT_STATUSES.map((s, i) => [s, SERIES[i]]));
 const SEX_COLOR = { Male: SERIES[0], Female: SERIES[1] };
-const SHORT = { 'REGULAR - PERMANENT': 'Regular / Permanent', 'JOB ORDER': 'Job Order', 'CONTRACT OF SERVICE': 'Contract of Service', CASUAL: 'Casual', COTERMINOUS: 'Coterminous', ELECTIVE: 'Elective', HONORARIUM: 'Honorarium' };
+const SHORT = { 'REGULAR - PERMANENT': 'Regular / Permanent', TEMPORARY: 'Temporary', 'JOB ORDER': 'Job Order', 'CONTRACT OF SERVICE': 'Contract of Service', CASUAL: 'Casual', COTERMINOUS: 'Coterminous', ELECTIVE: 'Elective', HONORARIUM: 'Honorarium' };
 
 function useClock() {
   const [now, setNow] = useState(null);
@@ -99,6 +99,8 @@ export default function Dashboard() {
       reminders: [
         [TrendingUp, 'Step increments due (next 90 days)', hr.stepIncrements(employees, asOf).length, '/alerts'],
         [Award, 'Loyalty awards (next 12 months)', hr.loyaltyAwards(employees, asOf).length, '/alerts'],
+        [FileClock, 'Temporary appointments: process eligibility', hr.temporaryAlerts(employees, asOf).length, '/alerts'],
+        [Wallet, `Step increments & loyalty awards for the CY ${Number(asOf.slice(0, 4)) + 1} budget`, hr.budgetStepIncrements(employees, Number(asOf.slice(0, 4)) + 1).length + hr.budgetLoyaltyAwards(employees, Number(asOf.slice(0, 4)) + 1).length, '/alerts'],
         [Hourglass, 'Retirement (next 12 months, or already 65)', hr.retirements(employees, asOf).length, '/alerts'],
         [Gift, 'Pre-Retirement Program (age 60+)', hr.preRetirement(employees, asOf).length, '/alerts'],
         [CalendarClock, 'Contracts ending (next 30 days)', hr.contractsEnding(employees, asOf).length, '/alerts'],

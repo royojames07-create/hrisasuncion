@@ -19,6 +19,7 @@ const HINTS = {
   cscLast: 'Blank = taken from Name of Employee.', cscFirst: 'e.g. JUAN JR. Blank = taken from Name of Employee.', cscMiddle: 'Complete middle name, not the initial.',
   posClass: 'Blank = 1 if SG 1-10, 2 if SG 11 and up.', apptStatus: 'Blank = from Employment Status.', lastPromotion: 'Step increments are counted every 3 years from this date or the Date of Employment (Permanent/Regular), whichever is later.',
   doePerm: 'Also used for step increments when it is later than the Date of Last Promotion.',
+  tempApptDate: 'For Temporary appointees: the one-year appointment ends a year after this date; the eligibility reminder starts 3 months before.',
   csLevel: 'Blank = estimated from Eligibility (check it).', cscEducLevel: 'As of first/original appointment. Blank = from the degrees encoded.',
   jocosc6: 'Plantilla positions only. Choose "No" if none.', natureOfWorkSpecify: 'e.g. Driver, Janitor. Blank = position title.',
   yearsCasual: 'Whole years. Blank = counted from Date of Employment.', yearFirstJo: 'YYYY. Blank = year of Date of Employment.',

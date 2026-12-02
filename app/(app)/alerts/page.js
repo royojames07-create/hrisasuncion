@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useHR } from '@/lib/client';
 import { PageHead, Loading } from '@/components/ui';
 import { downloadXlsx } from '@/lib/importer';
@@ -25,7 +25,8 @@ function Section({ title, note, head, rows, empty }) {
 }
 
 export default function Alerts() {
-  const { employees, asOf, loading, error } = useHR();
+  const { employees, settings, asOf, loading, error } = useHR();
+  const [budgetYear, setBudgetYear] = useState(null);
   const name = (e) => <Link href={`/search?id=${e.id}`}>{e.name}</Link>;
 
   const a = useMemo(() => ({
@@ -36,11 +37,25 @@ export default function Alerts() {
     contracts: hr.contractsEnding(employees, asOf),
     bday: hr.birthdaysThisMonth(employees, asOf),
     pre: hr.preRetirement(employees, asOf),
+    temp: hr.temporaryAlerts(employees, asOf),
+    tempAll: hr.temporaryAppointments(employees, asOf),
   }), [employees, asOf]);
+  const year = budgetYear || Number(asOf.slice(0, 4)) + 1;
+  const rate = Number(settings.loyaltyRatePerYear) || 0;
+  const budget = useMemo(() => ({
+    step: hr.budgetStepIncrements(employees, year),
+    loyalty: hr.budgetLoyaltyAwards(employees, year, rate),
+  }), [employees, year, rate]);
 
   if (loading || error) return <Loading error={error} />;
 
+  const peso = (n) => `₱${hr.money(n)}`;
+  const tempNote = `Temporary appointments are good for one year. Process the appointee's eligibility papers starting 3 months before the appointment ends. Listed: appointments already in that 3-month window, starting within 30 days, or already expired. ${a.tempAll.length} temporary appointee(s) on record.`;
   const sections = [
+    ['Temporary appointments: process the eligibility', tempNote,
+      ['Employee', 'Position', 'Temporary appointment', 'Ends on', 'Start processing by', 'Action'],
+      a.temp.map((x) => [x.emp, x.emp.position, hr.fmtDate(x.start), hr.fmtDate(x.expiry), hr.fmtDate(x.processBy), x.order === 1 ? `Expired ${-x.daysLeft} day(s) ago` : x.order === 0 ? 'Encode the date of temporary appointment' : `${x.state} · ${x.daysLeft} day(s) left`]),
+      'No temporary appointment needs action'],
     ['Step increments due (next 90 days)', 'Active Regular/Permanent and Coterminous employees only. Due every 3 years counted from the Date of Last Promotion/Appointment or the Date of Employment (Permanent/Regular), whichever is later. Employees at step 8 are skipped.',
       ['Employee', 'Office', 'Basis date', 'Step increment due'], a.step.map((x) => [x.emp, x.emp.office, x.basisLabel, hr.fmtDate(x.due)]), 'None in the next 90 days'],
     ['Loyalty awards (next 12 months)', 'Active Regular/Permanent and Coterminous employees only. 10 years of continuous service, then every 5 years.',
@@ -71,11 +86,75 @@ export default function Alerts() {
           {a.missingBasis.slice(0, 12).map((e, i) => <span key={e.id}>{i ? ', ' : ''}<Link href={`/encode?id=${e.id}`}>{e.name}</Link></span>)}{a.missingBasis.length > 12 ? ` and ${a.missingBasis.length - 12} more (see Data Check)` : ''}.
         </div>
       )}
+      <BudgetSection year={year} setYear={setBudgetYear} asOf={asOf} budget={budget} rate={rate} name={name} peso={peso} />
       <div className="grid g2">
         {sections.map(([title, note, head, rows, empty]) => (
           <Section key={title} title={title} note={note} head={head} empty={empty} rows={rows.map((r) => [name(r[0]), ...r.slice(1)])} />
         ))}
       </div>
     </>
+  );
+}
+
+// Budget preparation: step increments and loyalty awards falling in the budget year
+function BudgetSection({ year, setYear, asOf, budget, rate, name, peso }) {
+  const thisYear = Number(asOf.slice(0, 4));
+  const totalLoyalty = budget.loyalty.reduce((t, x) => t + x.amount, 0);
+  function download() {
+    downloadXlsx(`Budget ${year} - Step Increments and Loyalty Awards.xlsx`, [
+      { name: `Step increments ${year}`, rows: [
+        [`STEP INCREMENTS DUE IN CY ${year} (for inclusion in the CY ${year} budget)`], [],
+        ['No.', 'Employee', 'Position', 'Office', 'SG', 'Current step', 'New step', 'Date due', 'Months to fund in ' + year, 'Annual salary (current)', 'Basis'],
+        ...budget.step.map((x, i) => [i + 1, x.emp.name, x.emp.position || '', x.emp.office || '', x.emp.sg || '', x.fromStep, x.toStep, hr.fmtDate(x.due), x.monthsCovered, x.emp.actualSalary ? Number(String(x.emp.actualSalary).replace(/,/g, '')) : '', x.basisLabel]),
+      ] },
+      { name: `Loyalty awards ${year}`, rows: [
+        [`LOYALTY AWARDS DUE IN CY ${year} (for inclusion in the CY ${year} budget)`], [`Rate used: ${peso(rate)} per year of service`], [],
+        ['No.', 'Employee', 'Position', 'Office', 'Date of employment', 'Milestone (years)', 'Date reached', 'Years covered', 'Estimated cash award'],
+        ...budget.loyalty.map((x, i) => [i + 1, x.emp.name, x.emp.position || '', x.emp.office || '', hr.fmtDate(x.emp.doe), x.milestone, hr.fmtDate(x.due), x.yearsCovered, x.amount]),
+        [], ['', '', '', '', '', '', '', 'TOTAL', totalLoyalty],
+      ] },
+    ]);
+  }
+  return (
+    <div className="card">
+      <div className="cardhead">
+        <h2 style={{ margin: 0 }}>Budget preparation: step increments and loyalty awards for CY {year}</h2>
+        <div className="row">
+          <label className="row small">Budget year
+            <select value={year} onChange={(e) => setYear(Number(e.target.value))} style={{ width: 100 }}>
+              {[thisYear, thisYear + 1, thisYear + 2].map((y) => <option key={y} value={y}>{y}</option>)}
+            </select>
+          </label>
+          <button onClick={download}>Download for the budget office (.xlsx)</button>
+        </div>
+      </div>
+      <p className="small muted">Employees whose step increment or loyalty award falls within CY {year}, to be included in that year&rsquo;s budget. Step increments follow the 3-year rule (from the later of last promotion/appointment and permanent appointment). Loyalty awards are at 10 years of service, then every 5 years. The estimate uses {peso(rate)} per year of service (CSC MC No. 06, s. 2002 allows ₱500 to ₱1,000), which you can change under Settings &amp; Import.</p>
+      <div className="grid g3" style={{ marginBottom: 12 }}>
+        <div className="stat"><div className="v">{budget.step.length}</div><div className="l">Step increments due in {year}</div></div>
+        <div className="stat"><div className="v">{budget.loyalty.length}</div><div className="l">Loyalty awards due in {year}</div></div>
+        <div className="stat"><div className="v">{peso(totalLoyalty)}</div><div className="l">Estimated loyalty cash awards</div></div>
+      </div>
+      <div className="grid g2">
+        <div className="tablewrap" style={{ maxHeight: 380 }}>
+          <table>
+            <thead><tr><th>Employee</th><th className="num">SG</th><th>Step</th><th>Due</th><th className="num">Months to fund</th></tr></thead>
+            <tbody>
+              {budget.step.length === 0 && <tr><td colSpan={5} className="muted">No step increments fall in {year}.</td></tr>}
+              {budget.step.map((x) => <tr key={x.emp.id}><td>{name(x.emp)}<div className="small muted">{x.emp.position}</div></td><td className="num">{x.emp.sg}</td><td className="nowrap">{x.fromStep ? `${x.fromStep} → ${x.toStep}` : 'next step'}</td><td className="nowrap">{hr.fmtDate(x.due)}</td><td className="num">{x.monthsCovered}</td></tr>)}
+            </tbody>
+          </table>
+        </div>
+        <div className="tablewrap" style={{ maxHeight: 380 }}>
+          <table>
+            <thead><tr><th>Employee</th><th>Milestone</th><th>Date reached</th><th className="num">Estimated award</th></tr></thead>
+            <tbody>
+              {budget.loyalty.length === 0 && <tr><td colSpan={4} className="muted">No loyalty awards fall in {year}.</td></tr>}
+              {budget.loyalty.map((x) => <tr key={x.emp.id}><td>{name(x.emp)}<div className="small muted">{x.emp.position}</div></td><td>{x.milestone} years</td><td className="nowrap">{hr.fmtDate(x.due)}</td><td className="num">{peso(x.amount)}</td></tr>)}
+            </tbody>
+            {budget.loyalty.length > 0 && <tfoot><tr><td colSpan={3}>Total</td><td className="num">{peso(totalLoyalty)}</td></tr></tfoot>}
+          </table>
+        </div>
+      </div>
+    </div>
   );
 }

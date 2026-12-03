@@ -2,11 +2,9 @@
 import { useEffect, useState } from 'react';
 import { useHR, api, saveSettings, loadCollection } from '@/lib/client';
 import { PageHead, Loading, attempt, toast } from '@/components/ui';
-import { parseWorkbook } from '@/lib/importer';
 import { DEFAULT_SETTINGS } from '@/lib/fields';
 import IghrUpload from '@/components/IghrUpload';
 import ExcelUpdate from '@/components/ExcelUpdate';
-import MiddleNames from '@/components/MiddleNames';
 
 const TEXT = [
   ['agency', 'Agency / office name'], ['lguName', 'LGU name (letterhead)'], ['province', 'Province (letterhead)'], ['hrmoName', 'Office name (letterhead)'],
@@ -16,44 +14,12 @@ const TEXT = [
   ['notedBy', 'Reports – noted by'], ['notedByPosition', 'Reports – noted by (position)'],
   ['srSignatoryName', 'Service Record – certified correct by (blank = certificates signatory)'], ['srSignatoryPosition', 'Service Record – signatory position'],
 ];
-const IMPORTS = [['employees', 'Employee Records'], ['plantilla', 'Plantilla Items'], ['ipcr', 'IPCR Ratings'], ['trainings', 'Trainings'], ['service', 'Service History'], ['changelog', 'Change Log (history)']];
 
 export default function Settings() {
   const { settings, loading, error, employees } = useHR();
   const [s, setS] = useState(null);
-  const [wb, setWb] = useState(null);
-  const [pickC, setPickC] = useState({});
-  const [replace, setReplace] = useState(true);
   const [busy, setBusy] = useState('');
   useEffect(() => { if (!loading) setS(settings); }, [loading, settings]);
-
-  async function readFile(f) {
-    setBusy('Reading the workbook…');
-    try {
-      const d = await parseWorkbook(f);
-      setWb(d);
-      setPickC(Object.fromEntries(IMPORTS.map(([k]) => [k, d[k].length > 0])));
-      if (!d.employees.length) toast('No “Employee Records” tab with a “Name of the Employee” column was found in this file.', true);
-    } catch (e) { toast('Could not read the file: ' + e.message, true); }
-    setBusy('');
-  }
-
-  async function runImport() {
-    if (employees.length && replace && !confirm('This replaces the records already in the system with the ones in the workbook. Continue?')) return;
-    for (const [k, label] of IMPORTS) {
-      if (!pickC[k]) continue;
-      setBusy(`Saving ${label} (${wb[k].length})…`);
-      const ok = await attempt(() => api.importCollection(k, wb[k], replace));
-      if (ok === undefined) { setBusy(''); return; }
-    }
-    if (pickC.settings !== false && wb.settings && Object.keys(wb.settings).length) {
-      setBusy('Saving settings…');
-      await attempt(() => saveSettings({ ...settings, ...wb.settings }));
-    }
-    setBusy('');
-    setWb(null);
-    toast('Import finished.');
-  }
 
   async function backup() {
     setBusy('Preparing backup…');
@@ -89,29 +55,6 @@ export default function Settings() {
 
       <IghrUpload />
 
-      <MiddleNames />
-
-      <details className="card">
-        <summary><b>Import the whole Employees Directory workbook (all tabs, first-time set-up)</b></summary>
-        <p className="muted">In Google Sheets open the workbook, choose <b>File → Download → Microsoft Excel (.xlsx)</b>, then pick the downloaded file here. The tabs Employee Records, Plantilla Items, IPCR Ratings, Trainings, Service History, Change Log and the office list on IGHR (CSC) are read. Photos kept in Drive or Canva are not in the file; add them on Photo Import.</p>
-        <label className="btn primary">Choose .xlsx file…<input type="file" accept=".xlsx,.xls" hidden onChange={(e) => { e.target.files[0] && readFile(e.target.files[0]); e.target.value = ''; }} /></label>
-        {wb && (
-          <div style={{ marginTop: 14 }}>
-            <table style={{ maxWidth: 520 }}>
-              <thead><tr><th>Import</th><th>Tab</th><th className="num">Rows found</th></tr></thead>
-              <tbody>
-                {IMPORTS.map(([k, label]) => (
-                  <tr key={k}><td><input type="checkbox" checked={!!pickC[k]} disabled={!wb[k].length} onChange={(e) => setPickC({ ...pickC, [k]: e.target.checked })} /></td><td>{label}</td><td className="num">{wb[k].length}</td></tr>
-                ))}
-                <tr><td><input type="checkbox" checked={pickC.settings !== false} onChange={(e) => setPickC({ ...pickC, settings: e.target.checked })} /></td><td>Agency details and office list</td><td className="num">{(wb.settings.offices || []).length} offices</td></tr>
-              </tbody>
-            </table>
-            {wb.ipcr.some((r) => !r.employeeId) && <p className="small muted">{wb.ipcr.filter((r) => !r.employeeId).length} IPCR row(s) have names that do not exactly match an employee; you can link them later on the IPCR page.</p>}
-            <label className="row" style={{ margin: '10px 0' }}><input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)} /> Replace what is already in the system (recommended for the first import)</label>
-            <button className="primary" disabled={!!busy} onClick={runImport}>Import now</button>
-          </div>
-        )}
-      </details>
 
 
       <div className="card">

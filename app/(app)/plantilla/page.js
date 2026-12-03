@@ -132,8 +132,10 @@ export default function Plantilla() {
           { key: 'office', label: 'Office', render: (r) => r.office || r.officePlantilla },
           { key: 'item', label: 'Item no.', sort: (r) => Number(r.itemNew || r.itemOld) || r.itemNew || r.itemOld, render: (r) => <span className="nowrap">{r.itemOld}{r.itemNew && r.itemNew !== r.itemOld ? ` / ${r.itemNew}` : ''}</span> },
           { key: 'position', label: 'Position title' },
-          { key: 'incumbent', label: 'Incumbent (plantilla)' },
-          { key: 'empName', label: 'Employee records', render: (r) => r.empId ? <span><Link href={`/search?id=${r.empId}`} onClick={(e) => e.stopPropagation()}>{r.empName}</Link>{r.match === 'Linked' ? <span className="pill brand" style={{ marginLeft: 4 }}>linked</span> : r.match && r.match !== 'Exact' && <span className="pill warn" style={{ marginLeft: 4 }}>close</span>}</span> : r.match ? <span className="pill bad">not found</span> : '' },
+          { key: 'incumbent', label: 'Incumbent', sort: (r) => r.empName || r.incumbent || '', render: (r) => r.empId
+            ? <span><Link href={`/search?id=${r.empId}`} onClick={(e) => e.stopPropagation()}>{r.empName}</Link>{r.match === 'Linked' ? <span className="pill brand" style={{ marginLeft: 4 }}>linked</span> : r.match && r.match !== 'Exact' && <span className="pill warn" style={{ marginLeft: 4 }} title={`Written in the plantilla as ${r.incumbent}`}>close</span>}{r.effectiveStatus === 'Vacant' && <span className="pill bad" style={{ marginLeft: 4 }}>separated</span>}</span>
+            : /^VACANT|^NO APPROP/i.test(String(r.incumbent || '').trim()) || !String(r.incumbent || '').trim() ? <span className="muted">{r.incumbent || 'VACANT'}</span>
+            : <span>{r.incumbent} <span className="pill bad" style={{ marginLeft: 4 }}>not in records</span></span> },
           { key: 'sg27', label: 'SG', num: true, render: (r) => r.sg27 || r.sg26 },
           { key: 'step27', label: 'Step', num: true, render: (r) => r.step27 || r.step26 },
           { key: 'rate27', label: 'Rate/annum', num: true, sort: (r) => hr.num(r.rate27 || r.rate26), render: (r) => hr.money(r.rate27 || r.rate26) },

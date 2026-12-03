@@ -42,7 +42,7 @@ const HINTS = {
 };
 const LIST_NAMES = { plantilla: 'IGHR Plantilla', casual: 'IGHR Casual-Contractual', jocos: 'IGHR JO-COS' };
 
-const label = (k, form = {}) => (k === 'doe' && JOCOS.includes(form.employmentStatus) ? 'Date of Employment (JO/COS)' : byKey[k][1]);
+const label = (k, form = {}) => (k === 'doe' && [...JOCOS, 'HONORARIUM'].includes(form.employmentStatus) ? 'Date of Employment (JO/COS)' : byKey[k][1]);
 
 export default function Encode() {
   const { employees, settings, asOf, loading, error } = useHR();

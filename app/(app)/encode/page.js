@@ -124,6 +124,8 @@ export default function Encode() {
       if (data.employmentStatus === 'REGULAR - PERMANENT' && (!fid || asg.reason !== 'Original appointment')) Object.assign(data, fid ? { lastPromotion: asg.date } : { doePerm: data.doePerm || asg.date });
       if (data.employmentStatus === 'TEMPORARY') data.tempApptDate = asg.date;
     }
+    // Permanent/casual: the position title and item number are those of the plantilla item held
+    if (!asg && heldItem && heldItem.type === itemType) Object.assign(data, { position: String(heldItem.position || data.position).replace(/\s+/g, ' ').trim(), itemNo: itemNo(heldItem) || data.itemNo });
     if (ch) { Object.assign(data, datesForNewStatus(ch.to, ch.date, data)); data.apptStatus = ''; data.workStatus = ''; } // CSC code follows the new status
     if (!data.name) data.name = composeName(data, '');
     for (const k of Object.keys(data)) if (typeof data[k] === 'string') data[k] = data[k].trim();
@@ -223,7 +225,8 @@ export default function Encode() {
                   const req = REQUIRED.includes(k) || (['cscLast', 'cscFirst'].includes(k) && REQUIRED.includes('name'));
                   const miss = (tried && req && !String(form[k] || '').trim()) || (k === 'separationDate' && tried && form.status !== 'Active' && !form.separationDate);
                   if (itemType && (k === 'position' || k === 'itemNo')) {
-                    const shown = assign ? (k === 'position' ? assign.item.position : itemNo(assign.item)) : form[k];
+                    const held = heldItem && heldItem.type === itemType ? heldItem : null;
+                    const shown = assign ? (k === 'position' ? assign.item.position : itemNo(assign.item)) : held ? (k === 'position' ? held.position : itemNo(held)) : form[k];
                     return (
                       <label className="f" key={k} style={k === 'position' ? { gridColumn: '1 / -1' } : undefined}>
                         <span>{lbl}{req && <em> *</em>}</span>

@@ -2,10 +2,10 @@
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { useHR, useCollection, api } from '@/lib/client';
-import { PageHead, Loading, DataTable, Modal, EmpPicker, attempt } from '@/components/ui';
+import { PageHead, Loading, DataTable, Modal, EmpPicker, attempt, toast } from '@/components/ui';
 import { downloadXlsx } from '@/lib/importer';
 import * as hr from '@/lib/hr';
-import { clearWrongIncumbent, wrongIncumbents, PLANTILLA_TYPE, vacateItem, fundItem, positionHistory, historyText, occupantOf, isDeclaredVacant, awaitingDeclaration } from '@/lib/occupancy';
+import { titleMismatches, clearWrongIncumbent, wrongIncumbents, PLANTILLA_TYPE, vacateItem, fundItem, positionHistory, historyText, occupantOf, isDeclaredVacant, awaitingDeclaration } from '@/lib/occupancy';
 
 const FIELDS = [
   ['type', 'Type', ['Permanent', 'Casual', 'Unfunded']], ['officePlantilla', 'Office (as in the plantilla)'], ['office', 'Office code'],
@@ -26,6 +26,7 @@ export default function Plantilla() {
 
   const matched = useMemo(() => hr.matchPlantilla(pl.rows || [], employees), [pl.rows, employees]);
   const sum = hr.plantillaSummary(matched);
+  const mism = useMemo(() => titleMismatches(matched, employees), [matched, employees]);
   const rows = useMemo(() => {
     const w = q.toUpperCase();
     return matched.filter((r) => (!type || r.type === type)
@@ -36,7 +37,22 @@ export default function Plantilla() {
   async function save() {
     const { id, empId, empName, empPosition, empStatus, empEmpStatus, match, checks, doneChecks, effectiveStatus, ...data } = edit;
     const ok = await attempt(() => (id ? api.update('plantilla', id, data) : api.create('plantilla', data)), 'Plantilla item saved.');
-    if (ok) setEdit(null);
+    if (ok) {
+      // the occupant's position title and item number follow the item
+      const occ = id && empId && employees.find((e) => e.id === empId);
+      const want = occ && PLANTILLA_TYPE[occ.employmentStatus] === data.type ? titleMismatches([{ ...edit, ...data, empId, effectiveStatus }], [occ])[0] : null;
+      if (want) await syncTitles([want], true);
+      setEdit(null);
+    }
+  }
+  async function syncTitles(list, quiet) {
+    let n = 0;
+    for (const { emp, fields } of list) {
+      const { id, age, yearsLgu, yearsPerm, officeFull, stationFull, ...raw } = emp;
+      if ((await attempt(() => api.update('employees', id, { ...raw, ...fields }))) === undefined) break;
+      n++;
+    }
+    if (n) toast(quiet ? `${list[0].emp.name}'s position title updated to match the item.` : `${n} employee record(s) now use the plantilla position title.`);
   }
   // Mark the current remarks of an item as checked (or show them again), saved right away
   async function setReviewed(item, list) {
@@ -79,6 +95,15 @@ export default function Plantilla() {
         <div className="stat"><div className="v">{sum.unfunded}</div><div className="l">Unfunded items</div></div>
         <div className="stat" style={{ cursor: 'pointer' }} onClick={() => setState('check')}><div className="v" style={{ color: sum.toCheck ? 'var(--warn)' : undefined }}>{sum.toCheck}</div><div className="l">Rows to check</div></div>
       </div>
+      {mism.length > 0 && (
+        <div className="note warn">
+          {mism.length} permanent/casual employee record(s) have a position title or item number different from the plantilla item they hold. Position titles are taken from the plantilla so reports are uniform.
+          <details style={{ margin: '6px 0' }}><summary className="small">Show the differences</summary>
+            <ul className="small" style={{ margin: '4px 0', paddingLeft: 18 }}>{mism.map((m) => <li key={m.emp.id}>{m.emp.name}: {m.fields.position ? <>“{m.emp.position || '(blank)'}” → <b>{m.fields.position}</b></> : ''}{m.fields.position && m.fields.itemNo ? '; ' : ''}{m.fields.itemNo ? <>Item {m.emp.itemNo || '(blank)'} → <b>{m.fields.itemNo}</b></> : ''}</li>)}</ul>
+          </details>
+          <button className="sm primary" onClick={() => confirm(`Update ${mism.length} employee record(s) to use the position title and item number of their plantilla item?`) && syncTitles(mism)}>Use the plantilla titles for all {mism.length}</button>
+        </div>
+      )}
       {wrongIncumbents(matched).length > 0 && (
         <div className="note warn">{wrongIncumbents(matched).length} item(s) list an employee whose status is not for that item (e.g. still Contract of Service on a casual item). If that was an encoding mistake, open the item and click <b>Remove incumbent (encoding mistake)</b>: {wrongIncumbents(matched).map((r, i) => <span key={r.id}>{i ? ', ' : ''}<button className="link sm" onClick={() => setEdit({ ...r })}>Item {r.itemNew || r.itemOld} ({r.empName}, {r.empStatus})</button></span>)}</div>
       )}

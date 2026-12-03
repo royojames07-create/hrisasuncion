@@ -40,6 +40,7 @@ function planUpdate(r, emp, blanksOnly, ctx) {
     // a hiring year only: keep the exact date already in the record when the year is the same
     if (k === 'doe' && r.doeYearOnly && String(cur || '').slice(0, 4) === v.slice(0, 4)) continue;
     if (holdPosition && POSITION_FIELDS.includes(k)) continue;
+    if (r.kind === 'plantilla' && ['position', 'itemNo'].includes(k)) continue; // these come from the plantilla item
     if (blanksOnly && String(cur ?? '').trim()) continue;
     changes.push({ k, from: cur || '', to: v, note: k === 'doe' && r.doeYearOnly ? 'from the year of original hiring as JO/COS; the report has no month and day' : '' });
   }

@@ -182,7 +182,7 @@ export default function IghrUpload() {
       const { id, ...raw } = p.emp;
       for (const k of ['age', 'yearsLgu', 'yearsPerm', 'officeFull', 'stationFull']) delete raw[k];
       const patch = Object.fromEntries(picked(p).map((x) => [x.k, x.to]));
-      if ((await attempt(() => api.update('employees', p.emp.id, { ...raw, ...patch }))) === undefined) { setBusy(''); return; }
+      if ((await attempt(() => api.update('employees', p.emp.id, { ...raw, ...patch, name: hr.nameFromParts({ ...raw, ...patch }) }))) === undefined) { setBusy(''); return; }
       nU++;
     }
     for (const p of adds) {

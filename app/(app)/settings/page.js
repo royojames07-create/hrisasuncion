@@ -6,6 +6,7 @@ import { parseWorkbook } from '@/lib/importer';
 import { DEFAULT_SETTINGS } from '@/lib/fields';
 import IghrUpload from '@/components/IghrUpload';
 import ExcelUpdate from '@/components/ExcelUpdate';
+import MiddleNames from '@/components/MiddleNames';
 
 const TEXT = [
   ['agency', 'Agency / office name'], ['lguName', 'LGU name (letterhead)'], ['province', 'Province (letterhead)'], ['hrmoName', 'Office name (letterhead)'],
@@ -87,6 +88,8 @@ export default function Settings() {
       <ExcelUpdate />
 
       <IghrUpload />
+
+      <MiddleNames />
 
       <details className="card">
         <summary><b>Import the whole Employees Directory workbook (all tabs, first-time set-up)</b></summary>

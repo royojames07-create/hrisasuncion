@@ -84,6 +84,9 @@ function findEmployee(r, employees) {
   return { emp: m.emp, score: m.score, ok: true, closest: m.score < 0.97 };
 }
 
+// a changed Last/First/Middle name also updates the name of the record
+const withName = (e) => ({ ...e, name: hr.nameFromParts(e) });
+
 export default function ExcelUpdate() {
   const { employees } = useHR();
   const [file, setFile] = useState(null); // { name, sheets: { name: grid } }
@@ -173,7 +176,7 @@ export default function ExcelUpdate() {
     for (const { emp, patch } of byEmp.values()) {
       setBusy(`Updating ${emp.name} (${n + 1} of ${byEmp.size})…`);
       const { id, age, yearsLgu, yearsPerm, officeFull, stationFull, ...raw } = emp;
-      if ((await attempt(() => api.update('employees', id, { ...raw, ...patch }))) === undefined) break;
+      if ((await attempt(() => api.update('employees', id, withName({ ...raw, ...patch })))) === undefined) break;
       n++;
     }
     setBusy(''); setDone(`${file.name}: ${n} employee(s) updated. The changes are in the Change Log.`); setFile(null);

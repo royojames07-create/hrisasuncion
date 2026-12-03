@@ -10,7 +10,8 @@ import { downloadServiceRecordXlsx } from '@/lib/srxlsx';
 
 function fullName(e) {
   const s = hr.splitName(e.name);
-  return [s.first, s.middleInitial && s.middleInitial + '.', s.last].filter(Boolean).join(' ') + (s.ext ? ` ${s.ext}` : '');
+  const mid = hr.fullMiddle(e.cscMiddle) || (s.middleInitial && s.middleInitial + '.');
+  return [e.cscFirst && e.cscLast ? e.cscFirst.replace(/\s+(JR|SR|II|III|IV|V)\.?$/i, '') : s.first, mid, e.cscLast || s.last].filter(Boolean).join(' ') + (s.ext ? ` ${s.ext}` : '');
 }
 function ordinal(n) {
   const v = n % 100;

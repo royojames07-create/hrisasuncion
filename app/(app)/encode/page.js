@@ -22,13 +22,10 @@ const GROUPS = [
   ['personal', 'Government IDs, personal data, contract and step increment', EMPLOYEE_FIELDS.filter((f) => f[2] === 'personal')],
 ];
 const JOCOS = ['JOB ORDER', 'CONTRACT OF SERVICE', 'JOB ORDER/CONTRACT OF SERVICE'];
-// SURNAME, FIRST NAME M.I. from the name parts (the middle initial is kept from the old name when no middle name is given)
+// SURNAME, FIRST MIDDLE NAME from the name parts (the middle initial only when no full middle name is given)
 function composeName(f, prev) {
-  const last = String(f.cscLast || '').trim().toUpperCase();
   const first = String(f.cscFirst || '').trim().toUpperCase().replace(/\b(JR|SR)\b\.?/g, '$1.');
-  if (!last) return prev || '';
-  const mi = f.cscMiddle ? String(f.cscMiddle).trim().charAt(0).toUpperCase() : hr.splitName(prev || '').middleInitial;
-  return `${last}, ${first}${mi ? ` ${mi}.` : ''}`.replace(/\s+/g, ' ').trim();
+  return hr.formatName(f.cscLast, first, f.cscMiddle, prev);
 }
 const HINTS = {
   cscLast: 'Saved in capital letters.', cscFirst: 'e.g. JUAN JR.', sg: 'Type N/A for JO/COS', eligibility: 'Type NONE if none',

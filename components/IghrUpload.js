@@ -139,7 +139,7 @@ export default function IghrUpload() {
 
   const upToDate = (p) => p.c.action === 'update' && !p.blocked && p.emp && !p.changes.length && !p.notes.length;
   const shown = plans.filter((p) => (!kind || p.r.kind === kind) && !(hideSame && upToDate(p)));
-  const picked = (p) => (p.changes || []).filter((x) => pick[p.r.key]?.[x.k]);
+  const picked = (p) => (p.c.action === 'new' ? p.changes || [] : (p.changes || []).filter((x) => pick[p.r.key]?.[x.k]));
   const count = {
     update: plans.filter((p) => p.c.action === 'update' && !p.blocked && picked(p).length).length,
     unchanged: plans.filter((p) => p.c.action === 'update' && !p.blocked && !p.changes.length).length,
@@ -150,7 +150,7 @@ export default function IghrUpload() {
   // fields that can be ticked across the rows shown, with how many rows have each
   const fieldCounts = useMemo(() => {
     const m = new Map();
-    for (const p of shown) if (!p.blocked && !p.skipped) for (const x of p.changes || []) m.set(x.k, (m.get(x.k) || 0) + 1);
+    for (const p of shown) if (!p.blocked && p.c.action === 'update') for (const x of p.changes || []) m.set(x.k, (m.get(x.k) || 0) + 1);
     return [...m.entries()].sort((a, b) => (LABEL[a[0]] || a[0]).localeCompare(LABEL[b[0]] || b[0]));
   }, [shown]);
   const [bulkField, setBulkField] = useState('');
@@ -158,7 +158,7 @@ export default function IghrUpload() {
     setPick((m) => {
       const out = { ...m };
       for (const p of shown) {
-        if (p.blocked || p.skipped) continue;
+        if (p.blocked || p.c.action !== 'update') continue;
         const ks = (p.changes || []).map((x) => x.k).filter((k) => !field || k === field);
         if (!ks.length) continue;
         const row = { ...(out[p.r.key] || {}) };
@@ -237,11 +237,11 @@ export default function IghrUpload() {
             </select>
             <button className="sm" onClick={() => tickAcross(bulkField, true)}>Tick</button>
             <button className="sm" onClick={() => tickAcross(bulkField, false)}>Untick</button>
-            <span className="muted">Only ticked data is saved. Name, employment status and plantilla item are always used when enrolling.</span>
+            <span className="muted">Ticks apply to updates of existing employees; only ticked data is saved. New employees are enrolled with all the data in the report.</span>
           </div>
           <div className="tablewrap" style={{ maxHeight: 520 }}>
             <table>
-              <thead><tr><th>Report row</th><th style={{ width: 280 }}>Action</th><th>What will be saved <span className="muted" style={{ fontWeight: 400 }}>(tick the data to save)</span></th></tr></thead>
+              <thead><tr><th>Report row</th><th style={{ width: 280 }}>Action</th><th>What will be saved <span className="muted" style={{ fontWeight: 400 }}>(for updates, tick the data to save)</span></th></tr></thead>
               <tbody>{shown.length === 0 && <tr><td colSpan={3} className="muted">Every row of this report already matches the records.</td></tr>}{shown.map((p) => (
                 <tr key={p.r.key} style={p.skipped ? { opacity: 0.55 } : undefined}>
                   <td><b>{p.r.name}</b><div className="small muted">{KIND_LABEL[p.r.kind]} · row {p.r.row}{p.r.fields.birthdate ? ` · born ${hr.fmtDate(p.r.fields.birthdate)}` : ''}</div></td>
@@ -260,13 +260,16 @@ export default function IghrUpload() {
                   </td>
                   <td className="small">
                     {p.blocked && <div style={{ color: 'var(--bad)' }}>{p.blocked}</div>}
-                    {p.c.action === 'new' && !p.blocked && <div style={{ marginBottom: 4 }}>New {titleStatus(p.r.employmentStatus)} employee{p.item ? <>, appointed to <b>{itemLabel(p.item)}</b></> : ''}. Data from the report:</div>}
-                    {!p.blocked && (p.c.action === 'new' || p.emp) && (p.changes.length ? (
+                    {p.c.action === 'new' && !p.blocked && <div style={{ marginBottom: 4 }}>New {titleStatus(p.r.employmentStatus)} employee{p.item ? <>, appointed to <b>{itemLabel(p.item)}</b></> : ''}. All of this data from the report will be saved:</div>}
+                    {p.c.action === 'new' && !p.blocked && p.changes.length > 0 && (
+                      <ul style={{ margin: 0, paddingLeft: 16 }}>{p.changes.map((x) => <li key={x.k}>{LABEL[x.k] || x.k}: <b>{show(x.to)}</b>{x.note && <span className="muted"> ({x.note})</span>}</li>)}</ul>
+                    )}
+                    {!p.blocked && p.c.action === 'update' && p.emp && (p.changes.length ? (
                       <>
                         <div style={{ display: 'grid', gap: 2 }}>{p.changes.map((x) => (
                           <label key={x.k} className="row" style={{ gap: 6, flexWrap: 'nowrap', alignItems: 'flex-start', cursor: 'pointer' }}>
                             <input type="checkbox" checked={!!pick[p.r.key]?.[x.k]} onChange={(e) => tick(p.r.key, [x.k], e.target.checked)} style={{ width: 'auto', marginTop: 2 }} />
-                            <span>{LABEL[x.k] || x.k}: {p.c.action === 'update' && <><span className="muted">{show(x.from) || '(blank)'}</span> → </>}<b>{show(x.to)}</b>{x.note && <span className="muted"> ({x.note})</span>}</span>
+                            <span>{LABEL[x.k] || x.k}: <span className="muted">{show(x.from) || '(blank)'}</span> → <b>{show(x.to)}</b>{x.note && <span className="muted"> ({x.note})</span>}</span>
                           </label>
                         ))}</div>
                         <div style={{ marginTop: 4 }}><button className="link sm" onClick={() => tick(p.r.key, p.changes.map((x) => x.k), true)}>Tick all</button> · <button className="link sm" onClick={() => tick(p.r.key, p.changes.map((x) => x.k), false)}>Clear</button></div>

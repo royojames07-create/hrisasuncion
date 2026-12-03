@@ -5,10 +5,11 @@ import { useHR, useCollection, api } from '@/lib/client';
 import { PageHead, Loading, DataTable, Modal, EmpPicker, attempt } from '@/components/ui';
 import { downloadXlsx } from '@/lib/importer';
 import * as hr from '@/lib/hr';
+import { vacateItem, positionHistory, historyText, occupantOf, isDeclaredVacant, awaitingDeclaration } from '@/lib/occupancy';
 
 const FIELDS = [
   ['type', 'Type', ['Permanent', 'Casual', 'Unfunded']], ['officePlantilla', 'Office (as in the plantilla)'], ['office', 'Office code'],
-  ['itemOld', 'Item No. (old)'], ['itemNew', 'Item No. (new)'], ['position', 'Position title'], ['incumbent', 'Incumbent (as written in the plantilla; VACANT if none)'],
+  ['itemOld', 'Item No. (old)'], ['itemNew', 'Item No. (new)'], ['position', 'Position title'], ['incumbent', 'Incumbent (changes only through appointments and declared vacancies)'],
   ['sg26', 'SG CY 2026'], ['step26', 'Step CY 2026'], ['rate26', 'Rate/annum CY 2026'], ['sg27', 'SG CY 2027'], ['step27', 'Step CY 2027'], ['rate27', 'Rate/annum CY 2027'],
   ['fileStatus', 'Status in plantilla file'],
 ];
@@ -57,7 +58,7 @@ export default function Plantilla() {
   return (
     <>
       <PageHead title="Plantilla Items" sub="Plantilla of Personnel, with each incumbent matched to the employee records. Separated incumbents are counted as vacant.">
-        <button className="primary" onClick={() => setEdit({ type: 'Permanent' })}>Add item</button>
+        <button className="primary" onClick={() => setEdit({ type: 'Permanent', incumbent: 'VACANT', vacantSince: hr.todayISO(), vacancyReason: 'New item' })}>Add item</button>
         <button onClick={exportXlsx}>Download .xlsx</button>
       </PageHead>
       <div className="grid g4" style={{ marginBottom: 16 }}>
@@ -66,6 +67,9 @@ export default function Plantilla() {
         <div className="stat"><div className="v">{sum.unfunded}</div><div className="l">Unfunded items</div></div>
         <div className="stat" style={{ cursor: 'pointer' }} onClick={() => setState('check')}><div className="v" style={{ color: sum.toCheck ? 'var(--warn)' : undefined }}>{sum.toCheck}</div><div className="l">Rows to check</div></div>
       </div>
+      {awaitingDeclaration(matched).length > 0 && (
+        <div className="note warn">{awaitingDeclaration(matched).length} item(s) still list an incumbent who has already left the service. Open each one and click <b>Declare vacant</b> so it can be filled: {awaitingDeclaration(matched).slice(0, 8).map((r, i) => <span key={r.id}>{i ? ', ' : ''}<button className="link sm" onClick={() => setEdit({ ...r })}>Item {r.itemNew || r.itemOld} ({r.empName})</button></span>)}{awaitingDeclaration(matched).length > 8 ? '…' : ''}</div>
+      )}
       <div className="card row">
         <input className="grow" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search position, incumbent, item no. or office" />
         <select value={type} onChange={(e) => setType(e.target.value)} style={{ width: 160 }}><option value="">All types</option><option>Permanent</option><option>Casual</option><option>Unfunded</option></select>
@@ -105,8 +109,9 @@ export default function Plantilla() {
               )}
             </div>
           )}
-          {edit.id && String(edit.incumbent || '').trim() && !/^VACANT|^NO APPROP/i.test(String(edit.incumbent).trim()) && (
-            <label className="f"><span>Employee in records (pick the right person if the name was not matched or was matched to the wrong one)</span>
+          {edit.id && <Occupancy item={edit} live={live} employees={employees} onDone={() => setEdit(null)} />}
+          {edit.id && !edit.occupantId && String(edit.incumbent || '').trim() && !/^VACANT|^NO APPROP/i.test(String(edit.incumbent).trim()) && (
+            <label className="f"><span>Employee in records (only to correct the match when the incumbent&rsquo;s name is spelled differently)</span>
               <div className="row" style={{ flexWrap: 'nowrap' }}>
                 <EmpPicker employees={employees} value={edit.linkedEmpId || live?.empId || ''} onPick={(e) => setEdit({ ...edit, linkedEmpId: e.id })} style={{ flex: 1 }} />
                 {edit.linkedEmpId && <button className="sm" onClick={() => setEdit({ ...edit, linkedEmpId: '' })}>Unlink</button>}
@@ -118,6 +123,7 @@ export default function Plantilla() {
             {FIELDS.map(([k, label, opts]) => (
               <label className="f" key={k} style={k === 'incumbent' || k === 'position' ? { gridColumn: '1 / -1' } : undefined}><span>{label}</span>
                 {opts ? <select value={edit[k] || ''} onChange={(e) => setEdit({ ...edit, [k]: e.target.value })}>{opts.map((o) => <option key={o}>{o}</option>)}</select>
+                  : k === 'incumbent' ? <input value={edit[k] || 'VACANT'} readOnly style={{ background: 'var(--soft)' }} />
                   : <input value={edit[k] || ''} onChange={(e) => setEdit({ ...edit, [k]: e.target.value })} />}
               </label>
             ))}
@@ -129,5 +135,52 @@ export default function Plantilla() {
         </Modal>
       ); })()}
     </>
+  );
+}
+
+// Who holds the item, its history, and declaring it vacant
+function Occupancy({ item, live, employees, onDone }) {
+  const [form, setForm] = useState(null);
+  const occ = live && live.empId ? employees.find((e) => e.id === live.empId) : null;
+  const history = positionHistory(item, live);
+  async function declare() {
+    if (!form.date) { alert('Enter the date the item becomes vacant.'); return; }
+    const ok = await attempt(() => api.update('plantilla', item.id, vacateItem(live || item, { date: form.date, reason: form.reason, emp: occ })), 'Item declared vacant.');
+    if (ok) onDone();
+  }
+  return (
+    <div className="card" style={{ background: '#f8fafc' }}>
+      <div className="row" style={{ justifyContent: 'space-between' }}>
+        <div>
+          <b>{isDeclaredVacant(item) ? 'Declared vacant' : occ ? `Occupied by ${occ.name}` : 'Occupied'}</b>
+          {isDeclaredVacant(item) && item.vacantSince && <span className="small muted"> · since {hr.fmtDate(item.vacantSince)}{item.vacancyReason ? ` (${item.vacancyReason})` : ''}</span>}
+          {occ && !hr.isActive(occ) && <span className="pill bad" style={{ marginLeft: 6 }}>{occ.status} {hr.fmtDate(occ.separationDate)}</span>}
+        </div>
+        {!isDeclaredVacant(item) && item.type !== 'Unfunded' && !form && (
+          <button className="sm danger" onClick={() => setForm({ date: occ && !hr.isActive(occ) ? occ.separationDate || '' : '', reason: occ && !hr.isActive(occ) ? `${occ.status} – ${occ.name}` : 'Resigned' })}>Declare vacant…</button>
+        )}
+      </div>
+      {form && (
+        <div className="fields" style={{ marginTop: 10 }}>
+          <label className="f"><span>Vacant effective</span><input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></label>
+          <label className="f" style={{ gridColumn: 'span 2' }}><span>Reason</span><input value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} list="vacancy-reasons" /></label>
+          <datalist id="vacancy-reasons">{['Resigned', 'Retired', 'Transferred', 'Promoted', 'Deceased', 'Dropped from the rolls', 'Dismissed', 'End of temporary appointment', 'Reclassified'].map((x) => <option key={x} value={x} />)}</datalist>
+          <div className="row" style={{ gridColumn: '1 / -1' }}><button className="primary sm" onClick={declare}>Declare vacant</button><button className="sm" onClick={() => setForm(null)}>Cancel</button></div>
+        </div>
+      )}
+      <h3 style={{ margin: '12px 0 6px' }}>Position history</h3>
+      {history.length === 0 ? <p className="small muted" style={{ margin: 0 }}>No changes recorded yet. From now on, every vacancy and appointment for this item is listed here.</p> : (
+        <table>
+          <thead><tr><th>Occupant</th><th>From</th><th>To</th><th>Remarks</th></tr></thead>
+          <tbody>{history.map((h, i) => (
+            <tr key={i}>
+              <td>{h.vacant ? <span className="pill warn">Vacant</span> : h.empId ? <Link href={`/search?id=${h.empId}`}>{h.name}</Link> : h.name}</td>
+              <td className="nowrap">{hr.fmtDate(h.from) || '—'}</td><td className="nowrap">{h.to ? hr.fmtDate(h.to) : h.vacant ? 'until filled' : 'Present'}</td>
+              <td className="small">{h.reason}{h.inferred ? '' : ''}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+      )}
+    </div>
   );
 }

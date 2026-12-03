@@ -6,6 +6,8 @@ import { Modal, EmpPicker, Input, attempt, toast } from '@/components/ui';
 import { parsePdsFile } from '@/lib/pds';
 import { EMPLOYMENT_STATUSES, SEXES, CIVIL_STATUSES, HIGHEST_EDUC } from '@/lib/fields';
 import * as hr from '@/lib/hr';
+import { PLANTILLA_TYPE, vacantItems, fieldsFromItem, occupyItem, itemNo } from '@/lib/occupancy';
+import { statusChangeLines } from '@/lib/servicerecord';
 
 const RAW_SKIP = ['age', 'yearsLgu', 'yearsPerm', 'officeFull', 'stationFull', 'id'];
 // Employee fields filled from the PDS: [field, label, input type, options]
@@ -29,6 +31,7 @@ export default function PdsUpload({ onClose }) {
   const { employees, settings } = useHR();
   const trainings = useCollection('trainings');
   const service = useCollection('service');
+  const plantilla = useCollection('plantilla');
   const [pds, setPds] = useState(null);
   const [file, setFile] = useState('');
   const [mode, setMode] = useState('update');
@@ -88,7 +91,9 @@ export default function PdsUpload({ onClose }) {
     for (const [k] of MAP) if (apply[k] && vals[k]) patch[k] = typeof vals[k] === 'string' ? vals[k].trim() : vals[k];
     let id = empId;
     if (mode === 'new') {
-      const missing = [['position', 'Position'], ['employmentStatus', 'Employment status'], ['office', 'Office'], ['doe', 'Date of employment']].filter(([k]) => !job[k]).map(([, l]) => l);
+      const itemType = PLANTILLA_TYPE[job.employmentStatus];
+      const item = itemType ? (plantilla.rows || []).find((it) => it.id === job.itemId) : null;
+      const missing = [itemType ? ['itemId', `Vacant ${itemType} plantilla item`] : ['position', 'Position'], ['employmentStatus', 'Employment status'], ['office', 'Office'], ['doe', 'Date of employment']].filter(([k]) => !job[k] && !(k === 'office' && item && item.office)).map(([, l]) => l);
       if (!patch.name) missing.unshift('Name');
       if (!patch.birthdate) missing.push('Birthdate');
       if (!patch.sex) missing.push('Sex');
@@ -96,11 +101,17 @@ export default function PdsUpload({ onClose }) {
       const dup = employees.find((e) => hr.nameKey(e.name) === hr.nameKey(patch.name));
       if (dup && !confirm(`${dup.name} is already in the records. Enroll as a new, separate employee anyway?`)) return;
       setBusy('Saving…');
-      const data = { ...patch, ...Object.fromEntries(Object.entries(job).filter(([, v]) => v !== '')) };
+      const { itemId, ...jobFields } = job;
+      const data = { ...patch, ...Object.fromEntries(Object.entries(jobFields).filter(([, v]) => v !== '')), ...(item ? fieldsFromItem(item) : {}) };
       if (data.employmentStatus === 'REGULAR - PERMANENT' && !data.doePerm) data.doePerm = data.doe;
       const r = await attempt(() => api.create('employees', data));
       if (!r) { setBusy(''); return; }
       id = r.id;
+      if (item) {
+        await attempt(() => api.update('plantilla', item.id, occupyItem(item, { emp: { id, name: data.name }, date: data.doe, reason: 'Original appointment' })));
+        const { adds } = statusChangeLines({ before: data, after: data, date: data.doe, existing: [{ id: 'x', seq: -1, to: '1900-01-01' }], settings, remarks: `Original appointment: ${item.position}, Item ${itemNo(item)}` });
+        await attempt(() => api.bulkAdd('service', adds.map((l) => ({ ...l, seq: 0, employeeId: id, employee: data.name })), `Original appointment of ${data.name} to Item ${itemNo(item)}`));
+      }
     } else {
       if (!emp) { alert('Pick the employee to update.'); return; }
       setBusy('Saving…');
@@ -160,7 +171,17 @@ export default function PdsUpload({ onClose }) {
             <div className="card" style={{ marginBottom: 10 }}>
               <h3>Job details (not in the PDS)</h3>
               <div className="fields">
-                <label className="f"><span>Position <em>*</em></span><input value={job.position} onChange={(e) => setJob({ ...job, position: e.target.value })} /></label>
+                {PLANTILLA_TYPE[job.employmentStatus] ? (
+                  <label className="f" style={{ gridColumn: 'span 2' }}><span>Position: vacant {PLANTILLA_TYPE[job.employmentStatus]} plantilla item <em>*</em></span>
+                    <select value={job.itemId || ''} onChange={(e) => { const it = (plantilla.rows || []).find((x) => x.id === e.target.value); setJob({ ...job, itemId: e.target.value, office: it?.office || job.office, sg: it?.sg26 || it?.sg27 || job.sg }); }}>
+                      <option value="">— choose an item declared vacant —</option>
+                      {vacantItems(plantilla.rows || [], PLANTILLA_TYPE[job.employmentStatus]).map((it) => <option key={it.id} value={it.id}>{it.position} · Item {itemNo(it)} · {it.office || it.officePlantilla} · SG {it.sg26 || it.sg27}</option>)}
+                    </select>
+                    <small>Only items declared vacant can be filled. The Date of employment is the date of assumption.</small>
+                  </label>
+                ) : (
+                  <label className="f"><span>Position <em>*</em></span><input value={job.position} onChange={(e) => setJob({ ...job, position: e.target.value })} /></label>
+                )}
                 <label className="f"><span>Employment status <em>*</em></span><Input type="select" options={EMPLOYMENT_STATUSES} value={job.employmentStatus} onChange={(v) => setJob({ ...job, employmentStatus: v })} /></label>
                 <label className="f"><span>Present office assignment <em>*</em></span><Input type="office" offices={settings.offices} value={job.office} onChange={(v) => setJob({ ...job, office: v })} /></label>
                 <label className="f"><span>Date of employment <em>*</em></span><input type="date" value={job.doe} onChange={(e) => setJob({ ...job, doe: e.target.value })} /></label>

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useHR, useCollection, api } from '@/lib/client';
 import { statusChangeLines, datesForNewStatus, titleStatus } from '@/lib/servicerecord';
+import { PLANTILLA_TYPE, needsItem, vacantItems, itemOfEmployee, fieldsFromItem, vacateItem, occupyItem, itemLabel, itemNo } from '@/lib/occupancy';
 import { PageHead, Loading, EmpPicker, Input, Modal, attempt, toast } from '@/components/ui';
 import PdsUpload from '@/components/PdsUpload';
 import { EMPLOYEE_FIELDS, REQUIRED } from '@/lib/fields';
@@ -40,13 +41,19 @@ export default function Encode() {
   const [pdsOpen, setPdsOpen] = useState(false);
   const [change, setChange] = useState(null); // employment status change waiting for its date of appointment
   const service = useCollection('service');
+  const plantilla = useCollection('plantilla');
+  const [assign, setAssign] = useState(null); // vacant item chosen for this employee: { item, date, reason }
+  const [assignOpen, setAssignOpen] = useState(false);
+  const matched = useMemo(() => hr.matchPlantilla(plantilla.rows || [], employees), [plantilla.rows, employees]);
+  const heldItem = form.id ? itemOfEmployee(matched, form.id) : null;
+  const itemType = PLANTILLA_TYPE[form.employmentStatus] || null;
 
   useEffect(() => {
     if (current) {
       const { age, yearsLgu, yearsPerm, officeFull, stationFull, ...raw } = current;
       setForm(raw);
     } else if (!id) setForm({ status: 'Active' });
-    setTried(false);
+    setTried(false); setAssign(null);
   }, [current?.id, id]); // eslint-disable-line
 
   const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v }));
@@ -66,22 +73,64 @@ export default function Encode() {
   async function save() {
     setTried(true);
     if (blocking.length) { toast('Please fill in the required fields first.', true); return; }
+    // plantilla positions come only from items declared vacant
+    if (itemType && !assign && !(heldItem && heldItem.type === itemType)) {
+      toast(`${titleStatus(form.employmentStatus)} employees must hold a ${itemType} plantilla item. Click “Choose from vacant items” beside Position.`, true);
+      return;
+    }
+    const statusChanged = form.id && current && current.employmentStatus && form.employmentStatus && current.employmentStatus !== form.employmentStatus;
     // a change of employment status needs its date of appointment, and goes into the service record
-    if (form.id && current && current.employmentStatus && form.employmentStatus && current.employmentStatus !== form.employmentStatus) {
+    if (statusChanged && !assign) {
       setChange({ from: current.employmentStatus, to: form.employmentStatus, date: '', record: true });
       return;
     }
+    if (statusChanged && assign) { await doSave({ from: current.employmentStatus, to: form.employmentStatus, date: assign.date, record: true }); return; }
     await doSave(null);
   }
 
   async function doSave(ch) {
     setBusy(true);
     const { id: fid, ...data } = form;
+    const asg = assign;
+    if (asg) {
+      Object.assign(data, fieldsFromItem(asg.item));
+      if (!fid && !data.doe) data.doe = asg.date;
+      if (data.employmentStatus === 'REGULAR - PERMANENT' && (!fid || asg.reason !== 'Original appointment')) Object.assign(data, fid ? { lastPromotion: asg.date } : { doePerm: data.doePerm || asg.date });
+      if (data.employmentStatus === 'TEMPORARY') data.tempApptDate = asg.date;
+    }
     if (ch) Object.assign(data, datesForNewStatus(ch.to, ch.date, data));
     for (const k of Object.keys(data)) if (typeof data[k] === 'string') data[k] = data[k].trim();
     data.name = data.name.toUpperCase().replace(/\s+/g, ' ');
     if (data.status === 'Active') data.separationDate = data.separationDate || '';
-    const saved = await attempt(() => (fid ? api.update('employees', fid, data) : api.create('employees', data)), ch ? null : fid ? `Saved correction: ${data.name}` : `Added: ${data.name}`);
+    const saved = await attempt(() => (fid ? api.update('employees', fid, data) : api.create('employees', data)), ch || asg ? null : fid ? `Saved correction: ${data.name}` : `Added: ${data.name}`);
+    const empId = fid || (saved && saved.id);
+    // plantilla items: the new item is occupied, the item left behind is declared vacant
+    if (saved && empId) {
+      const me = { id: empId, name: data.name, doe: data.doe, doePerm: data.doePerm, lastPromotion: data.lastPromotion };
+      if (asg) {
+        if (heldItem && heldItem.id !== asg.item.id) await attempt(() => api.update('plantilla', heldItem.id, vacateItem(heldItem, { date: asg.date, reason: `${asg.reason} of ${data.name} to Item ${itemNo(asg.item)}`, emp: current })));
+        await attempt(() => api.update('plantilla', asg.item.id, occupyItem(asg.item, { emp: me, date: asg.date, reason: asg.reason })));
+      } else if (heldItem && ch && !needsItem(ch.to)) {
+        await attempt(() => api.update('plantilla', heldItem.id, vacateItem(heldItem, { date: ch.date, reason: `Change of employment status of ${data.name} to ${titleStatus(ch.to)}`, emp: current })));
+      }
+      const separated = current && hr.isActive(current) && data.status && data.status !== 'Active';
+      if (separated && heldItem && !asg && confirm(`${data.name} holds ${itemLabel(heldItem)}. Declare this item vacant effective ${hr.fmtDate(data.separationDate)} (${data.status})?`)) {
+        await attempt(() => api.update('plantilla', heldItem.id, vacateItem(heldItem, { date: data.separationDate, reason: `${data.status} – ${data.name}`, emp: current })), 'Item declared vacant.');
+      }
+      // a new appointment to an item without a change of status still goes into the service record
+      if (asg && !ch && fid) {
+        const { age, yearsLgu, yearsPerm, officeFull, stationFull, ...before } = current;
+        const existing = (service.rows || []).filter((r) => r.employeeId === fid);
+        const { closes, adds } = statusChangeLines({ before, after: { ...data, id: fid }, date: asg.date, existing, settings, remarks: `${asg.reason}: ${asg.item.position}, Item ${itemNo(asg.item)}` });
+        for (const c of closes) { const { id: rid, ...row } = c.row; await attempt(() => api.update('service', rid, { ...row, to: c.to, toText: '' })); }
+        await attempt(() => api.bulkAdd('service', adds.map((l) => ({ ...l, employeeId: fid, employee: data.name })), `${asg.reason} of ${data.name} to Item ${itemNo(asg.item)} effective ${hr.fmtDate(asg.date)}`));
+      }
+      if (asg && !fid) {
+        const { adds } = statusChangeLines({ before: data, after: data, date: asg.date, existing: [{ id: 'x', seq: -1, to: '1900-01-01' }], settings, remarks: `${asg.reason}: ${asg.item.position}, Item ${itemNo(asg.item)}` });
+        await attempt(() => api.bulkAdd('service', adds.map((l) => ({ ...l, seq: 0, employeeId: empId, employee: data.name })), `Original appointment of ${data.name} to Item ${itemNo(asg.item)}`));
+      }
+      if (asg) toast(`Saved. ${data.name} assumed ${asg.item.position} (Item ${itemNo(asg.item)}) on ${hr.fmtDate(asg.date)}.`);
+    }
     if (saved && ch && ch.record) {
       const { age, yearsLgu, yearsPerm, officeFull, stationFull, ...before } = current;
       const existing = (service.rows || []).filter((r) => r.employeeId === fid);
@@ -92,6 +141,7 @@ export default function Encode() {
       if (ok !== undefined) toast(`Saved. ${data.name}: ${titleStatus(ch.from)} → ${titleStatus(ch.to)} from ${hr.fmtDate(ch.date)}, recorded in the Service Record.`);
     } else if (saved && ch) toast(`Saved correction: ${data.name}`);
     setChange(null);
+    setAssign(null);
     setBusy(false);
     if (saved && !fid) { setForm({ status: 'Active' }); setTried(false); }
   }
@@ -141,6 +191,21 @@ export default function Encode() {
                 {EMPLOYEE_FIELDS.filter((f) => f[2] === g).map(([k, label, , type, options]) => {
                   const req = REQUIRED.includes(k);
                   const miss = (tried && req && !String(form[k] || '').trim()) || (k === 'separationDate' && tried && form.status !== 'Active' && !form.separationDate);
+                  if (itemType && (k === 'position' || k === 'itemNo')) {
+                    const shown = assign ? (k === 'position' ? assign.item.position : itemNo(assign.item)) : form[k];
+                    return (
+                      <label className="f" key={k} style={k === 'position' ? { gridColumn: '1 / -1' } : undefined}>
+                        <span>{label}{req && <em> *</em>}</span>
+                        {k === 'position' ? (
+                          <div className="row">
+                            <input value={shown || ''} readOnly className={tried && !assign && !(heldItem && heldItem.type === itemType) ? 'missing' : ''} style={{ background: 'var(--soft)', flex: '1 1 220px', width: 'auto' }} placeholder={`Choose a vacant ${itemType} item`} />
+                            <button type="button" onClick={() => setAssignOpen(true)}>Choose from vacant items…</button>
+                          </div>
+                        ) : <input value={shown || ''} readOnly style={{ background: 'var(--soft)' }} />}
+                        {k === 'position' && <small>{assign ? `New: ${itemLabel(assign.item)} · from ${hr.fmtDate(assign.date)} (${assign.reason}) — click Save` : heldItem ? `Holds ${heldItem.type} ${itemLabel(heldItem)}. A change of position needs an item declared vacant.` : `Not yet on a plantilla item. ${itemType} positions are chosen from items declared vacant.`}</small>}
+                      </label>
+                    );
+                  }
                   return (
                     <label className="f" key={k} style={k === 'name' ? { gridColumn: '1 / -1' } : undefined}>
                       <span>{label}{req && <em> *</em>}</span>
@@ -207,6 +272,40 @@ export default function Encode() {
           </div>
         </Modal>
       )}
+      {assignOpen && <AssignItem type={itemType} items={plantilla.rows || []} isNew={!form.id} defaultDate={form.id ? '' : form.doe} onClose={() => setAssignOpen(false)} onPick={(a) => { setAssign(a); setAssignOpen(false); }} />}
     </>
+  );
+}
+
+// Choose a plantilla item declared vacant, with the date the employee assumes it
+function AssignItem({ type, items, isNew, defaultDate, onClose, onPick }) {
+  const [q, setQ] = useState('');
+  const [pick, setPick] = useState(null);
+  const [date, setDate] = useState(defaultDate || '');
+  const [reason, setReason] = useState(isNew ? 'Original appointment' : 'Promotion');
+  const list = vacantItems(items, type).filter((it) => !q || `${it.position} ${itemNo(it)} ${it.office} ${it.officePlantilla}`.toUpperCase().includes(q.toUpperCase()));
+  return (
+    <Modal title={`Vacant ${type} plantilla items`} onClose={onClose} wide>
+      <p className="small muted">Only items declared vacant can be filled. To fill an item that still has an incumbent, first declare it vacant on the Plantilla Items page (or record the incumbent&rsquo;s separation).</p>
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search position, item no. or office" style={{ marginBottom: 8 }} autoFocus />
+      <div className="tablewrap" style={{ maxHeight: 320 }}>
+        <table>
+          <thead><tr><th></th><th>Item no.</th><th>Position title</th><th>Office</th><th className="num">SG</th><th>Vacant since</th></tr></thead>
+          <tbody>
+            {list.length === 0 && <tr><td colSpan={6} className="muted">No {type} item is declared vacant{q ? ' for this search' : ''}.</td></tr>}
+            {list.map((it) => (
+              <tr key={it.id} className="clickable" onClick={() => setPick(it)} style={pick?.id === it.id ? { background: 'var(--brand-soft)' } : undefined}>
+                <td><input type="radio" checked={pick?.id === it.id} readOnly /></td><td>{itemNo(it)}</td><td>{it.position}</td><td>{it.office || it.officePlantilla}</td><td className="num">{it.sg26 || it.sg27}</td><td>{hr.fmtDate(it.vacantSince) || '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="fields" style={{ marginTop: 10 }}>
+        <label className="f"><span>Date of assumption <em>*</em></span><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
+        <label className="f"><span>Nature of appointment</span><select value={reason} onChange={(e) => setReason(e.target.value)}>{['Original appointment', 'Promotion', 'Transfer', 'Reappointment', 'Reemployment', 'Reclassification'].map((x) => <option key={x}>{x}</option>)}</select></label>
+      </div>
+      <div className="row"><button className="primary" disabled={!pick || !date} onClick={() => onPick({ item: pick, date, reason })}>Use this item</button><button onClick={onClose}>Cancel</button></div>
+    </Modal>
   );
 }

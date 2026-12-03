@@ -7,6 +7,7 @@ import { PageHead, Loading, EmpPicker, attempt } from '@/components/ui';
 import { resizeImage } from '@/lib/photo';
 import * as hr from '@/lib/hr';
 import { statusHistory, srDate, srSalary } from "@/lib/servicerecord";
+import { positionHistory, historyText } from '@/lib/occupancy';
 
 const dash = (v) => (v === null || v === undefined || v === '' ? '—' : v);
 
@@ -152,6 +153,12 @@ export default function Search() {
             <div className="card"><h3>IPCR ratings</h3>
               <table><thead><tr><th>Period</th><th>Year</th><th className="num">Rating</th><th>Adjectival</th><th>Remarks</th></tr></thead>
                 <tbody>{extra.myIpcr.map((r) => <tr key={r.id}><td>{r.period}</td><td>{r.year}</td><td className="num">{r.rating}</td><td>{hr.adjectival(r.rating)}</td><td>{r.remarks}</td></tr>)}</tbody></table>
+            </div>
+          )}
+          {extra.item && positionHistory(extra.item, extra.item).length > 0 && (
+            <div className="card">
+              <div className="cardhead"><h3 style={{ margin: 0 }}>History of the position: {extra.item.position}, Item {extra.item.itemNew || extra.item.itemOld}</h3><Link className="small" href="/plantilla">Plantilla Items →</Link></div>
+              <ul style={{ margin: 0, paddingLeft: 18 }}>{positionHistory(extra.item, extra.item).map((h, i) => <li key={i} className="small">{historyText(h)}{h.reason && !h.inferred ? ` — ${h.reason}` : ''}</li>)}</ul>
             </div>
           )}
           {extra.mySh.length > 0 && (

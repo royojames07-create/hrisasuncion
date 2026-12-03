@@ -75,6 +75,15 @@ function planNew(r, items, pickedItemId) {
   return { item, blocked, notes };
 }
 
+// Fields a new employee can take from the report (position, item no., SG, salary and office come from the item when there is one)
+function newFields(r, item) {
+  const f = r.fields;
+  const start = f.lastPromotion || f.doePerm || '';
+  const out = { ...f, position: f.position || f.natureOfWorkSpecify || '', doe: f.doePerm || f.doe || '', ...(r.employmentStatus === 'TEMPORARY' && start ? { tempApptDate: start } : {}) };
+  if (item) for (const k of [...POSITION_FIELDS, 'office']) delete out[k];
+  return Object.entries(out).filter(([, v]) => v !== '' && v != null).map(([k, v]) => ({ k, from: '', to: v, note: k === 'doe' && r.doeYearOnly ? 'year of original hiring' : '' }));
+}
+
 export default function IghrUpload() {
   const { employees, settings, asOf } = useHR();
   const plantilla = useCollection('plantilla');
@@ -87,6 +96,7 @@ export default function IghrUpload() {
   const [hideSame, setHideSame] = useState(true);
   const [busy, setBusy] = useState('');
   const [done, setDone] = useState(null);
+  const [pick, setPick] = useState({}); // row key -> { field: true } — only ticked data is saved
 
   async function read(f) {
     setBusy('Reading the IGHR report…'); setFile(f.name); setDone(null);
@@ -100,7 +110,7 @@ export default function IghrUpload() {
         if (m.ok) seen.add(m.emp.id);
         c[r.key] = { action: dup ? 'skip' : m.ok ? 'update' : 'new', empId: m.ok ? m.emp.id : '', guess: m.emp && !m.ok ? { name: m.emp.name, score: m.score } : null, dup };
       }
-      setData(d); setChoice(c); setKind('');
+      setData(d); setChoice(c); setKind(''); setPick({});
     } catch (e) { toast('Could not read the file: ' + e.message, true); setData(null); }
     setBusy('');
   }
@@ -121,7 +131,7 @@ export default function IghrUpload() {
         const p = planNew(r, items, c.itemId);
         if (p.item && usedItems.has(p.item.id)) return { r, c, ...p, item: null, blocked: `Item ${itemNo(p.item)} is already used by another row of this report.` };
         if (p.item) usedItems.add(p.item.id);
-        return { r, c, ...p };
+        return { r, c, ...p, changes: p.blocked ? [] : newFields(r, p.item) };
       }
       return { r, c, skipped: true };
     });
@@ -129,16 +139,39 @@ export default function IghrUpload() {
 
   const upToDate = (p) => p.c.action === 'update' && !p.blocked && p.emp && !p.changes.length && !p.notes.length;
   const shown = plans.filter((p) => (!kind || p.r.kind === kind) && !(hideSame && upToDate(p)));
+  const picked = (p) => (p.changes || []).filter((x) => pick[p.r.key]?.[x.k]);
   const count = {
-    update: plans.filter((p) => p.c.action === 'update' && !p.blocked && p.changes.length).length,
+    update: plans.filter((p) => p.c.action === 'update' && !p.blocked && picked(p).length).length,
     unchanged: plans.filter((p) => p.c.action === 'update' && !p.blocked && !p.changes.length).length,
     add: plans.filter((p) => p.c.action === 'new' && !p.blocked).length,
     blocked: plans.filter((p) => p.blocked).length,
   };
+  const tick = (key, ks, on) => setPick((m) => { const row = { ...(m[key] || {}) }; for (const k of ks) { if (on) row[k] = true; else delete row[k]; } return { ...m, [key]: row }; });
+  // fields that can be ticked across the rows shown, with how many rows have each
+  const fieldCounts = useMemo(() => {
+    const m = new Map();
+    for (const p of shown) if (!p.blocked && !p.skipped) for (const x of p.changes || []) m.set(x.k, (m.get(x.k) || 0) + 1);
+    return [...m.entries()].sort((a, b) => (LABEL[a[0]] || a[0]).localeCompare(LABEL[b[0]] || b[0]));
+  }, [shown]);
+  const [bulkField, setBulkField] = useState('');
+  function tickAcross(field, on) {
+    setPick((m) => {
+      const out = { ...m };
+      for (const p of shown) {
+        if (p.blocked || p.skipped) continue;
+        const ks = (p.changes || []).map((x) => x.k).filter((k) => !field || k === field);
+        if (!ks.length) continue;
+        const row = { ...(out[p.r.key] || {}) };
+        for (const k of ks) { if (on) row[k] = true; else delete row[k]; }
+        out[p.r.key] = row;
+      }
+      return out;
+    });
+  }
   const set = (key, patch) => setChoice((c) => ({ ...c, [key]: { ...c[key], ...patch } }));
 
   async function apply() {
-    const ups = plans.filter((p) => p.c.action === 'update' && !p.blocked && p.changes.length);
+    const ups = plans.filter((p) => p.c.action === 'update' && !p.blocked && picked(p).length);
     const adds = plans.filter((p) => p.c.action === 'new' && !p.blocked);
     if (!ups.length && !adds.length) { toast('Nothing to save.', true); return; }
     if (!confirm(`Update ${ups.length} employee(s) and enroll ${adds.length} new employee(s) from ${file}?`)) return;
@@ -147,7 +180,7 @@ export default function IghrUpload() {
       setBusy(`Updating ${p.emp.name} (${nU + 1} of ${ups.length})…`);
       const { id, ...raw } = p.emp;
       for (const k of ['age', 'yearsLgu', 'yearsPerm', 'officeFull', 'stationFull']) delete raw[k];
-      const patch = Object.fromEntries(p.changes.map((x) => [x.k, x.to]));
+      const patch = Object.fromEntries(picked(p).map((x) => [x.k, x.to]));
       if ((await attempt(() => api.update('employees', p.emp.id, { ...raw, ...patch }))) === undefined) { setBusy(''); return; }
       nU++;
     }
@@ -156,11 +189,9 @@ export default function IghrUpload() {
       const f = p.r.fields;
       const start = f.lastPromotion || f.doePerm || '';
       const rec = {
-        ...f, name: p.r.name, employmentStatus: p.r.employmentStatus, status: 'Active',
-        position: f.position || f.natureOfWorkSpecify || '', doe: f.doePerm || f.doe || '',
+        ...Object.fromEntries(picked(p).map((x) => [x.k, x.to])),
+        name: p.r.name, employmentStatus: p.r.employmentStatus, status: 'Active',
         ...(p.item ? fieldsFromItem(p.item) : {}),
-        ...(p.r.kind === 'plantilla' && f.authSalary ? { authSalary: f.authSalary } : {}),
-        ...(p.r.employmentStatus === 'TEMPORARY' && start ? { tempApptDate: start } : {}),
         remarks: `Enrolled from the IGHR report (${file})`,
       };
       Object.keys(rec).forEach((k) => rec[k] === '' && delete rec[k]);
@@ -199,9 +230,18 @@ export default function IghrUpload() {
             <label className="row small" style={{ gap: 6 }}><input type="checkbox" checked={hideSame} onChange={(e) => setHideSame(e.target.checked)} style={{ width: 'auto' }} /> Hide rows already up to date</label>
             <label className="row small" style={{ gap: 6 }}><input type="checkbox" checked={blanksOnly} onChange={(e) => setBlanksOnly(e.target.checked)} style={{ width: 'auto' }} /> Only fill fields that are blank in the records</label>
           </div>
+          <div className="row small" style={{ marginBottom: 8, padding: '8px 10px', background: 'var(--soft)', borderRadius: 8 }}>
+            <b>Tick for all rows shown:</b>
+            <select value={bulkField} onChange={(e) => setBulkField(e.target.value)} style={{ width: 300 }}>
+              <option value="">Every field</option>{fieldCounts.map(([k, n]) => <option key={k} value={k}>{LABEL[k] || k} ({n} rows)</option>)}
+            </select>
+            <button className="sm" onClick={() => tickAcross(bulkField, true)}>Tick</button>
+            <button className="sm" onClick={() => tickAcross(bulkField, false)}>Untick</button>
+            <span className="muted">Only ticked data is saved. Name, employment status and plantilla item are always used when enrolling.</span>
+          </div>
           <div className="tablewrap" style={{ maxHeight: 520 }}>
             <table>
-              <thead><tr><th>Report row</th><th style={{ width: 280 }}>Action</th><th>What will be saved</th></tr></thead>
+              <thead><tr><th>Report row</th><th style={{ width: 280 }}>Action</th><th>What will be saved <span className="muted" style={{ fontWeight: 400 }}>(tick the data to save)</span></th></tr></thead>
               <tbody>{shown.length === 0 && <tr><td colSpan={3} className="muted">Every row of this report already matches the records.</td></tr>}{shown.map((p) => (
                 <tr key={p.r.key} style={p.skipped ? { opacity: 0.55 } : undefined}>
                   <td><b>{p.r.name}</b><div className="small muted">{KIND_LABEL[p.r.kind]} · row {p.r.row}{p.r.fields.birthdate ? ` · born ${hr.fmtDate(p.r.fields.birthdate)}` : ''}</div></td>
@@ -220,10 +260,18 @@ export default function IghrUpload() {
                   </td>
                   <td className="small">
                     {p.blocked && <div style={{ color: 'var(--bad)' }}>{p.blocked}</div>}
-                    {p.c.action === 'update' && p.emp && (p.changes.length ? (
-                      <ul style={{ margin: 0, paddingLeft: 16 }}>{p.changes.map((x) => <li key={x.k}>{LABEL[x.k] || x.k}: <span className="muted">{show(x.from) || '(blank)'}</span> → <b>{show(x.to)}</b>{x.note && <span className="muted"> ({x.note})</span>}</li>)}</ul>
-                    ) : <span className="muted">No changes — <Link href={`/search?id=${p.emp.id}`}>{p.emp.name}</Link> already matches the report.</span>)}
-                    {p.c.action === 'new' && !p.blocked && <div>New {titleStatus(p.r.employmentStatus)} employee{p.r.fields.doe ? `, employed ${hr.fmtDate(p.r.fields.doe)}${p.r.doeYearOnly ? ' (year of original hiring)' : ''}` : ''}{p.item ? <>, appointed to <b>{itemLabel(p.item)}</b></> : ''}.</div>}
+                    {p.c.action === 'new' && !p.blocked && <div style={{ marginBottom: 4 }}>New {titleStatus(p.r.employmentStatus)} employee{p.item ? <>, appointed to <b>{itemLabel(p.item)}</b></> : ''}. Data from the report:</div>}
+                    {!p.blocked && (p.c.action === 'new' || p.emp) && (p.changes.length ? (
+                      <>
+                        <div style={{ display: 'grid', gap: 2 }}>{p.changes.map((x) => (
+                          <label key={x.k} className="row" style={{ gap: 6, flexWrap: 'nowrap', alignItems: 'flex-start', cursor: 'pointer' }}>
+                            <input type="checkbox" checked={!!pick[p.r.key]?.[x.k]} onChange={(e) => tick(p.r.key, [x.k], e.target.checked)} style={{ width: 'auto', marginTop: 2 }} />
+                            <span>{LABEL[x.k] || x.k}: {p.c.action === 'update' && <><span className="muted">{show(x.from) || '(blank)'}</span> → </>}<b>{show(x.to)}</b>{x.note && <span className="muted"> ({x.note})</span>}</span>
+                          </label>
+                        ))}</div>
+                        <div style={{ marginTop: 4 }}><button className="link sm" onClick={() => tick(p.r.key, p.changes.map((x) => x.k), true)}>Tick all</button> · <button className="link sm" onClick={() => tick(p.r.key, p.changes.map((x) => x.k), false)}>Clear</button></div>
+                      </>
+                    ) : p.emp ? <span className="muted">No changes — <Link href={`/search?id=${p.emp.id}`}>{p.emp.name}</Link> already matches the report.</span> : null)}
                     {(p.notes || []).map((n, i) => <div key={i} style={{ color: 'var(--warn)' }}>{n}</div>)}
                   </td>
                 </tr>

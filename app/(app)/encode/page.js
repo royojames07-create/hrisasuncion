@@ -2,8 +2,9 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useHR, api } from '@/lib/client';
-import { PageHead, Loading, EmpPicker, Input, attempt, toast } from '@/components/ui';
+import { useHR, useCollection, api } from '@/lib/client';
+import { statusChangeLines, datesForNewStatus, titleStatus } from '@/lib/servicerecord';
+import { PageHead, Loading, EmpPicker, Input, Modal, attempt, toast } from '@/components/ui';
 import PdsUpload from '@/components/PdsUpload';
 import { EMPLOYEE_FIELDS, REQUIRED } from '@/lib/fields';
 import * as hr from '@/lib/hr';
@@ -37,6 +38,8 @@ export default function Encode() {
   const [busy, setBusy] = useState(false);
   const [tried, setTried] = useState(false);
   const [pdsOpen, setPdsOpen] = useState(false);
+  const [change, setChange] = useState(null); // employment status change waiting for its date of appointment
+  const service = useCollection('service');
 
   useEffect(() => {
     if (current) {
@@ -63,12 +66,32 @@ export default function Encode() {
   async function save() {
     setTried(true);
     if (blocking.length) { toast('Please fill in the required fields first.', true); return; }
+    // a change of employment status needs its date of appointment, and goes into the service record
+    if (form.id && current && current.employmentStatus && form.employmentStatus && current.employmentStatus !== form.employmentStatus) {
+      setChange({ from: current.employmentStatus, to: form.employmentStatus, date: '', record: true });
+      return;
+    }
+    await doSave(null);
+  }
+
+  async function doSave(ch) {
     setBusy(true);
     const { id: fid, ...data } = form;
+    if (ch) Object.assign(data, datesForNewStatus(ch.to, ch.date, data));
     for (const k of Object.keys(data)) if (typeof data[k] === 'string') data[k] = data[k].trim();
     data.name = data.name.toUpperCase().replace(/\s+/g, ' ');
     if (data.status === 'Active') data.separationDate = data.separationDate || '';
-    const saved = await attempt(() => (fid ? api.update('employees', fid, data) : api.create('employees', data)), fid ? `Saved correction: ${data.name}` : `Added: ${data.name}`);
+    const saved = await attempt(() => (fid ? api.update('employees', fid, data) : api.create('employees', data)), ch ? null : fid ? `Saved correction: ${data.name}` : `Added: ${data.name}`);
+    if (saved && ch && ch.record) {
+      const { age, yearsLgu, yearsPerm, officeFull, stationFull, ...before } = current;
+      const existing = (service.rows || []).filter((r) => r.employeeId === fid);
+      const { closes, adds } = statusChangeLines({ before, after: { ...data, id: fid }, date: ch.date, existing, settings });
+      for (const c of closes) { const { id, ...row } = c.row; await attempt(() => api.update('service', id, { ...row, to: c.to, toText: '' })); }
+      const items = adds.map((l) => ({ ...l, employeeId: fid, employee: data.name }));
+      const ok = await attempt(() => api.bulkAdd('service', items, `Change of employment status of ${data.name}: ${titleStatus(ch.from)} to ${titleStatus(ch.to)}, appointment dated ${hr.fmtDate(ch.date)}`));
+      if (ok !== undefined) toast(`Saved. ${data.name}: ${titleStatus(ch.from)} → ${titleStatus(ch.to)} from ${hr.fmtDate(ch.date)}, recorded in the Service Record.`);
+    } else if (saved && ch) toast(`Saved correction: ${data.name}`);
+    setChange(null);
     setBusy(false);
     if (saved && !fid) { setForm({ status: 'Active' }); setTried(false); }
   }
@@ -167,6 +190,23 @@ export default function Encode() {
         </div>
       </div>
       {pdsOpen && <PdsUpload onClose={() => setPdsOpen(false)} />}
+      {change && (
+        <Modal title="Change of employment status" onClose={() => setChange(null)}>
+          <p><b>{form.name}</b>: <span className="pill">{titleStatus(change.from)}</span> → <span className="pill brand">{titleStatus(change.to)}</span></p>
+          <label className="f"><span>Date of appointment (effectivity of the new status) <em>*</em></span>
+            <input type="date" value={change.date} onChange={(e) => setChange({ ...change, date: e.target.value })} autoFocus />
+          </label>
+          <label className="row" style={{ marginBottom: 6 }}><input type="checkbox" checked={change.record} onChange={(e) => setChange({ ...change, record: e.target.checked })} /> Record it in the Service Record</label>
+          {change.record && change.date && (
+            <p className="small muted">The current line of the service record will end on <b>{hr.fmtDate(hr.addDays(change.date, -1))}</b>, and a new line will start on <b>{hr.fmtDate(change.date)}</b>: {form.position || '(position)'}, {titleStatus(change.to)}. {(service.rows || []).some((r) => r.employeeId === form.id) ? '' : `Since there is no service record yet, the previous appointment (${titleStatus(change.from)}) is added first.`}</p>
+          )}
+          <p className="small muted">The date is also saved as the {change.to === 'REGULAR - PERMANENT' ? 'Date of Employment (Permanent/Regular)' : change.to === 'TEMPORARY' ? 'Date of Temporary Appointment' : ['CASUAL', 'JOB ORDER', 'CONTRACT OF SERVICE'].includes(change.to) ? 'Contract Start' : 'Date of Last Promotion/Appointment'}.</p>
+          <div className="row">
+            <button className="primary" disabled={!change.date || busy} onClick={() => doSave(change)}>{busy ? 'Saving…' : 'Save the change'}</button>
+            <button onClick={() => setChange(null)}>Cancel</button>
+          </div>
+        </Modal>
+      )}
     </>
   );
 }

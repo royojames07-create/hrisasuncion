@@ -6,6 +6,7 @@ import { useHR, useCollection, api } from '@/lib/client';
 import { PageHead, Loading, EmpPicker, attempt } from '@/components/ui';
 import { resizeImage } from '@/lib/photo';
 import * as hr from '@/lib/hr';
+import { statusHistory, srDate, srSalary } from "@/lib/servicerecord";
 
 const dash = (v) => (v === null || v === undefined || v === '' ? '—' : v);
 
@@ -154,9 +155,25 @@ export default function Search() {
             </div>
           )}
           {extra.mySh.length > 0 && (
+            <div className="card">
+              <div className="cardhead"><h3 style={{ margin: 0 }}>Employment status history</h3><Link className="small" href={`/service?emp=${e.id}`}>Open Service History →</Link></div>
+              <div className="row" style={{ gap: 8, alignItems: 'stretch' }}>
+                {statusHistory(extra.mySh).map((h, i, arr) => (
+                  <div key={i} className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
+                    <div className="stat" style={{ padding: '8px 12px', minWidth: 150 }}>
+                      <div style={{ fontWeight: 700 }}>{h.status}</div>
+                      <div className="small muted">{srDate(h.from, h.fromText) || '?'} – {srDate(h.to, h.toText) || 'Present'}</div>
+                    </div>
+                    {i < arr.length - 1 && <span className="muted">→</span>}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+          {extra.mySh.length > 0 && (
             <div className="card"><h3>Service history</h3>
               <table><thead><tr><th>From</th><th>To</th><th>Designation</th><th>Status</th><th className="num">Salary</th><th>Station</th></tr></thead>
-                <tbody>{extra.mySh.map((r) => <tr key={r.id}><td>{hr.fmtDate(r.from)}</td><td>{hr.fmtDate(r.to) || r.to}</td><td>{r.designation}</td><td>{r.status}</td><td className="num">{hr.money(r.salary)}</td><td>{r.station}</td></tr>)}</tbody></table>
+                <tbody>{extra.mySh.map((r) => <tr key={r.id}><td>{srDate(r.from, r.fromText)}</td><td>{srDate(r.to, r.toText) || 'Present'}</td><td>{r.designation}{r.remarks && <div className="small muted">{r.remarks}</div>}</td><td>{r.status}</td><td className="num">{srSalary(r.salary)}</td><td>{r.station}</td></tr>)}</tbody></table>
             </div>
           )}
 

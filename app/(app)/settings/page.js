@@ -5,6 +5,7 @@ import { PageHead, Loading, attempt, toast } from '@/components/ui';
 import { parseWorkbook } from '@/lib/importer';
 import { DEFAULT_SETTINGS } from '@/lib/fields';
 import IghrUpload from '@/components/IghrUpload';
+import ExcelUpdate from '@/components/ExcelUpdate';
 
 const TEXT = [
   ['agency', 'Agency / office name'], ['lguName', 'LGU name (letterhead)'], ['province', 'Province (letterhead)'], ['hrmoName', 'Office name (letterhead)'],
@@ -83,8 +84,12 @@ export default function Settings() {
       <PageHead title="Settings & Import" />
       {busy && <div className="note warn">{busy}</div>}
 
-      <div className="card">
-        <h2>Import the Employees Directory workbook</h2>
+      <ExcelUpdate />
+
+      <IghrUpload />
+
+      <details className="card">
+        <summary><b>Import the whole Employees Directory workbook (all tabs, first-time set-up)</b></summary>
         <p className="muted">In Google Sheets open the workbook, choose <b>File → Download → Microsoft Excel (.xlsx)</b>, then pick the downloaded file here. The tabs Employee Records, Plantilla Items, IPCR Ratings, Trainings, Service History, Change Log and the office list on IGHR (CSC) are read. Photos kept in Drive or Canva are not in the file; add them on Photo Import.</p>
         <label className="btn primary">Choose .xlsx file…<input type="file" accept=".xlsx,.xls" hidden onChange={(e) => { e.target.files[0] && readFile(e.target.files[0]); e.target.value = ''; }} /></label>
         {wb && (
@@ -103,9 +108,8 @@ export default function Settings() {
             <button className="primary" disabled={!!busy} onClick={runImport}>Import now</button>
           </div>
         )}
-      </div>
+      </details>
 
-      <IghrUpload />
 
       <div className="card">
         <h2>Agency, letterhead and signatories</h2>

@@ -5,7 +5,7 @@ import { useHR, useCollection, api } from '@/lib/client';
 import { PageHead, Loading, DataTable, Modal, EmpPicker, attempt } from '@/components/ui';
 import { downloadXlsx } from '@/lib/importer';
 import * as hr from '@/lib/hr';
-import { vacateItem, fundItem, positionHistory, historyText, occupantOf, isDeclaredVacant, awaitingDeclaration } from '@/lib/occupancy';
+import { clearWrongIncumbent, wrongIncumbents, PLANTILLA_TYPE, vacateItem, fundItem, positionHistory, historyText, occupantOf, isDeclaredVacant, awaitingDeclaration } from '@/lib/occupancy';
 
 const FIELDS = [
   ['type', 'Type', ['Permanent', 'Casual', 'Unfunded']], ['officePlantilla', 'Office (as in the plantilla)'], ['office', 'Office code'],
@@ -79,6 +79,9 @@ export default function Plantilla() {
         <div className="stat"><div className="v">{sum.unfunded}</div><div className="l">Unfunded items</div></div>
         <div className="stat" style={{ cursor: 'pointer' }} onClick={() => setState('check')}><div className="v" style={{ color: sum.toCheck ? 'var(--warn)' : undefined }}>{sum.toCheck}</div><div className="l">Rows to check</div></div>
       </div>
+      {wrongIncumbents(matched).length > 0 && (
+        <div className="note warn">{wrongIncumbents(matched).length} item(s) list an employee whose status is not for that item (e.g. still Contract of Service on a casual item). If that was an encoding mistake, open the item and click <b>Remove incumbent (encoding mistake)</b>: {wrongIncumbents(matched).map((r, i) => <span key={r.id}>{i ? ', ' : ''}<button className="link sm" onClick={() => setEdit({ ...r })}>Item {r.itemNew || r.itemOld} ({r.empName}, {r.empStatus})</button></span>)}</div>
+      )}
       {awaitingDeclaration(matched).length > 0 && (
         <div className="note warn">{awaitingDeclaration(matched).length} item(s) still list an incumbent who has already left the service. Open each one and click <b>Declare vacant</b> so it can be filled: {awaitingDeclaration(matched).slice(0, 8).map((r, i) => <span key={r.id}>{i ? ', ' : ''}<button className="link sm" onClick={() => setEdit({ ...r })}>Item {r.itemNew || r.itemOld} ({r.empName})</button></span>)}{awaitingDeclaration(matched).length > 8 ? '…' : ''}</div>
       )}
@@ -171,12 +174,40 @@ export default function Plantilla() {
 // Who holds the item, its history, and declaring it vacant
 function Occupancy({ item, live, employees, onDone }) {
   const [form, setForm] = useState(null);
+  const service = useCollection('service');
   const occ = live && live.empId ? employees.find((e) => e.id === live.empId) : null;
   const history = positionHistory(item, live);
   async function fund() {
     if (!form.date) { alert('Enter the date the funding takes effect.'); return; }
     const ok = await attempt(() => api.update('plantilla', item.id, fundItem(live || item, form)), 'Item funded and declared vacant.');
     if (ok) onDone();
+  }
+  // Lines in the service record that came from the mistaken placement: the employee's lines with this item's kind of status
+  function mistakeForm() {
+    const lines = occ ? (service.rows || []).filter((l) => l.employeeId === occ.id && String(l.status || '').toUpperCase().startsWith(item.type === 'Casual' ? 'CASUAL' : 'P')) : [];
+    const auto = (l) => /^(Change of employment status|Original appointment|Appointment)/i.test(l.remarks || '');
+    return { mistake: true, toCos: !!(occ && PLANTILLA_TYPE[occ.employmentStatus]), lines, del: lines.filter(auto).map((l) => l.id) };
+  }
+  async function removeMistake() {
+    const name = occ ? occ.name : item.incumbent;
+    if (!confirm(`Remove ${name} from Item ${item.itemNew || item.itemOld}? The item becomes vacant${form.toCos ? `, ${name} goes back to Contract of Service` : ''}${form.del.length ? `, and ${form.del.length} service record line(s) are removed` : ''}.`)) return;
+    const ok = await attempt(async () => {
+      await api.update('plantilla', item.id, clearWrongIncumbent(live || item, occ && occ.id));
+      if (occ && form.toCos) {
+        const { id, age, yearsLgu, yearsPerm, officeFull, stationFull, ...raw } = occ;
+        await api.update('employees', occ.id, { ...raw, employmentStatus: 'CONTRACT OF SERVICE', itemNo: '', apptStatus: '', workStatus: '' });
+      }
+      if (form.del.length) {
+        const removed = form.lines.filter((l) => form.del.includes(l.id));
+        for (const l of removed) await api.remove('service', l.id);
+        const firstFrom = removed.map((l) => l.from).filter(Boolean).sort()[0];
+        const rest = (service.rows || []).filter((l) => l.employeeId === occ.id && !form.del.includes(l.id));
+        const prev = firstFrom && rest.find((l) => l.to === hr.addDays(firstFrom, -1));
+        if (prev && !rest.some((l) => l.from > prev.from)) { const { id, ...d } = prev; await api.update('service', prev.id, { ...d, to: '', toText: 'Present' }); }
+      }
+      return true;
+    }, `${name} removed from the item.`);
+    if (ok !== undefined) onDone();
   }
   async function declare() {
     if (!form.date) { alert('Enter the date the item becomes vacant.'); return; }
@@ -195,6 +226,9 @@ function Occupancy({ item, live, employees, onDone }) {
           <button className="sm primary" onClick={() => setForm({ funding: true, date: hr.todayISO(), type: 'Permanent', reference: '' })}>Mark as funded…</button>
         )}
         {!isDeclaredVacant(item) && item.type !== 'Unfunded' && !form && (
+          <button className="sm" onClick={() => setForm(mistakeForm())}>Remove incumbent (encoding mistake)…</button>
+        )}
+        {!isDeclaredVacant(item) && item.type !== 'Unfunded' && !form && (
           <button className="sm danger" onClick={() => setForm({ date: occ && !hr.isActive(occ) ? occ.separationDate || '' : '', reason: occ && !hr.isActive(occ) ? `${occ.status} – ${occ.name}` : 'Resigned' })}>Declare vacant…</button>
         )}
       </div>
@@ -204,7 +238,25 @@ function Occupancy({ item, live, employees, onDone }) {
           <div className="row"><button className="primary sm" onClick={fund}>Mark as funded</button><button className="sm" onClick={() => setForm(null)}>Cancel</button></div>
         </div>
       )}
-      {form && !form.funding && (
+      {form && form.mistake && (
+        <div style={{ marginTop: 10 }}>
+          <p className="small" style={{ marginTop: 0 }}>Use this when {occ ? <b>{occ.name}</b> : 'the listed incumbent'} was placed on this item by mistake. The item becomes vacant again with no trace of this person in its position history, and nothing is added to the service record.</p>
+          {occ && PLANTILLA_TYPE[occ.employmentStatus] && (
+            <label className="row small" style={{ gap: 6, marginBottom: 6 }}><input type="checkbox" checked={form.toCos} onChange={(e) => setForm({ ...form, toCos: e.target.checked })} style={{ width: 'auto' }} /> Set {occ.name} back to <b>Contract of Service</b> (now {occ.employmentStatus}), without a service record entry</label>
+          )}
+          {occ && !PLANTILLA_TYPE[occ.employmentStatus] && <p className="small muted">{occ.name} stays {occ.employmentStatus}.</p>}
+          {form.lines.length > 0 && (
+            <div className="small" style={{ marginBottom: 6 }}>
+              <b>Service record lines from the mistaken entry</b> (ticked lines are removed; the line before them is reopened as Present):
+              {form.lines.map((l) => (
+                <label key={l.id} className="row" style={{ gap: 6, flexWrap: 'nowrap' }}><input type="checkbox" checked={form.del.includes(l.id)} onChange={(e) => setForm({ ...form, del: e.target.checked ? [...form.del, l.id] : form.del.filter((x) => x !== l.id) })} style={{ width: 'auto' }} /> {hr.fmtDate(l.from) || l.fromText} – {l.to ? hr.fmtDate(l.to) : l.toText || 'Present'} · {l.designation} · {l.status}{l.remarks ? ` · ${l.remarks}` : ''}</label>
+              ))}
+            </div>
+          )}
+          <div className="row"><button className="primary sm" onClick={removeMistake}>Remove incumbent</button><button className="sm" onClick={() => setForm(null)}>Cancel</button></div>
+        </div>
+      )}
+      {form && !form.funding && !form.mistake && (
         <div className="fields" style={{ marginTop: 10 }}>
           <label className="f"><span>Vacant effective</span><input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></label>
           <label className="f" style={{ gridColumn: 'span 2' }}><span>Reason</span><input value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} list="vacancy-reasons" /></label>

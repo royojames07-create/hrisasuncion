@@ -134,6 +134,7 @@ export default function Salary() {
       <div className="row" style={{ marginBottom: 12 }}>
         <button className={tab === 'rates' ? 'primary' : ''} onClick={() => setTab('rates')}>Rates of employees</button>
         <button className={tab === 'sched' ? 'primary' : ''} onClick={() => setTab('sched')}>Salary schedules (tranches)</button>
+        <button className={tab === 'undo' ? 'primary' : ''} onClick={() => setTab('undo')}>Undo a salary adjustment</button>
       </div>
 
       {busy && <div className="note warn">{busy}</div>}
@@ -185,6 +186,8 @@ export default function Salary() {
           <p className="small muted" style={{ marginBottom: 0 }}>{rows.length} shown · {PAY_LABEL.monthly}: annual salary = monthly × 12 · Separated employees are not listed.</p>
         </div>
       )}
+
+      {tab === 'undo' && <UndoAdjustment service={service} setBusy={setBusy} busy={busy} />}
 
       {tab === 'sched' && (
         <div className="card">
@@ -281,5 +284,60 @@ function ScheduleEditor({ value, onClose, onSaved }) {
       </table></div>
       <div className="row" style={{ marginTop: 10 }}><button className="primary" onClick={save}>Save schedule</button><button onClick={onClose}>Cancel</button></div>
     </Modal>
+  );
+}
+
+// Removes the service record lines added by a salary adjustment. The line before each one is extended again
+// (to Present, or to where the removed line ended) and, if chosen, takes the adjusted salary, so the new rate
+// is the salary of the period instead of starting a new line.
+function UndoAdjustment({ service, setBusy, busy }) {
+  const [keepSalary, setKeepSalary] = useState(true);
+  const lines = service.rows || [];
+  const groups = useMemo(() => {
+    const m = new Map();
+    for (const l of lines) {
+      if (!/^Salary adjustment/i.test(String(l.remarks || ''))) continue;
+      const key = `${l.remarks}|${l.from}`;
+      if (!m.has(key)) m.set(key, { remarks: l.remarks, from: l.from, lines: [] });
+      m.get(key).lines.push(l);
+    }
+    return [...m.values()].sort((a, b) => String(b.from).localeCompare(String(a.from)));
+  }, [lines]);
+
+  async function undo(g) {
+    if (!confirm(`Remove ${g.lines.length} service record line(s) “${g.remarks}” from ${hr.fmtDate(g.from)}?${keepSalary ? ' The line before each one is extended and takes the adjusted salary.' : ' The line before each one is extended with its own salary.'} The salaries in the employee records are not changed.`)) return;
+    let n = 0;
+    for (const l of g.lines) {
+      setBusy(`Removing ${n + 1} of ${g.lines.length}: ${l.employee || ''}`);
+      const mine = lines.filter((x) => x.employeeId === l.employeeId && x.id !== l.id);
+      const prev = mine.filter((x) => x.to === hr.addDays(l.from, -1)).sort((a, b) => String(b.from).localeCompare(String(a.from)))[0];
+      const ok = await attempt(async () => {
+        await api.remove('service', l.id);
+        if (prev) { const { id, ...d } = prev; await api.update('service', id, { ...d, to: l.to || '', toText: l.to ? '' : l.toText || 'Present', ...(keepSalary && l.salary ? { salary: l.salary } : {}) }); }
+        return true;
+      });
+      if (!ok) break;
+      n++;
+    }
+    setBusy(''); toast(`${n} line(s) removed from the service records.`);
+  }
+
+  return (
+    <div className="card">
+      <h2>Undo a salary adjustment in the service records</h2>
+      <p className="muted">Saving new rates can add a &ldquo;Salary adjustment&rdquo; line to each employee&rsquo;s service record. If that line should not be there (e.g. the new salary is the correct salary of the current period, or the effective date was wrong), remove the lines here. The salaries in the employee records stay as they are.</p>
+      <label className="row small" style={{ gap: 6, marginBottom: 10 }}><input type="checkbox" checked={keepSalary} onChange={(e) => setKeepSalary(e.target.checked)} style={{ width: 'auto' }} /> The line before takes the adjusted salary (the new salary becomes the salary of that period)</label>
+      {groups.length === 0 && <p className="muted">No salary adjustment lines in the service records.</p>}
+      <div className="tablewrap"><table>
+        <thead><tr><th>Remarks</th><th>Effective</th><th>Lines</th><th></th></tr></thead>
+        <tbody>{groups.map((g) => (
+          <tr key={g.remarks + g.from}>
+            <td>{g.remarks}<details><summary className="small muted">Employees</summary><div className="small">{g.lines.map((l) => `${l.employee || ''} (${l.salary || '—'})`).join('; ')}</div></details></td>
+            <td className="nowrap">{hr.fmtDate(g.from)}</td><td>{g.lines.length}</td>
+            <td><button className="sm danger" disabled={!!busy} onClick={() => undo(g)}>Remove these lines</button></td>
+          </tr>
+        ))}</tbody>
+      </table></div>
+    </div>
   );
 }

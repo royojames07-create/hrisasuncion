@@ -130,7 +130,7 @@ export default function Plantilla() {
           ...(type === 'Unfunded' ? [{ key: 'sel', label: '', sort: (r) => (sel.includes(r.id) ? 0 : 1), render: (r) => <input type="checkbox" checked={sel.includes(r.id)} onClick={(e) => e.stopPropagation()} onChange={() => toggle(r.id)} style={{ width: 'auto' }} /> }] : []),
           { key: 'type', label: 'Type' },
           { key: 'office', label: 'Office', render: (r) => r.office || r.officePlantilla },
-          { key: 'item', label: 'Item no.', sort: (r) => Number(r.itemNew || r.itemOld) || r.itemNew || r.itemOld, render: (r) => <span className="nowrap">{r.itemOld}{r.itemNew && r.itemNew !== r.itemOld ? ` / ${r.itemNew}` : ''}</span> },
+          { key: 'item', label: 'Item no.', sort: (r) => Number(r.itemNew || r.itemOld) || r.itemNew || r.itemOld, render: (r) => <span className="nowrap" title={r.itemOld && r.itemNew && r.itemOld !== r.itemNew ? `Old item no. ${r.itemOld}` : undefined}>{r.itemNew || r.itemOld}</span> },
           { key: 'position', label: 'Position title' },
           { key: 'incumbent', label: 'Incumbent', sort: (r) => r.empName || r.incumbent || '', render: (r) => r.empId
             ? <span><Link href={`/search?id=${r.empId}`} onClick={(e) => e.stopPropagation()}>{r.empName}</Link>{r.match === 'Linked' ? <span className="pill brand" style={{ marginLeft: 4 }}>linked</span> : r.match && r.match !== 'Exact' && <span className="pill warn" style={{ marginLeft: 4 }} title={`Written in the plantilla as ${r.incumbent}`}>close</span>}{r.effectiveStatus === 'Vacant' && <span className="pill bad" style={{ marginLeft: 4 }}>separated</span>}</span>

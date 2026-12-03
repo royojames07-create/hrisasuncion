@@ -5,8 +5,7 @@ import { useState, useEffect, createContext, useContext } from 'react';
 import {
   LayoutDashboard, Search, UserPlus, Users, BellRing, ShieldCheck, ClipboardList, Landmark,
   FileBadge, FileBarChart, Award, GraduationCap, History, ImagePlus, ScrollText, Settings,
-  LogOut, ChevronLeft, ChevronRight, Menu,
-} from 'lucide-react';
+  LogOut, ChevronLeft, ChevronRight, Menu, Wallet } from 'lucide-react';
 import { Toaster } from './ui';
 import BrandMark from './BrandMark';
 import { APP_NAME } from '@/lib/brand';
@@ -33,6 +32,7 @@ const NAV = [
     ['/ipcr', 'IPCR Ratings', Award],
     ['/trainings', 'Trainings', GraduationCap],
     ['/service', 'Service History', History],
+    ['/salary', 'Salaries & Rates', Wallet],
   ]],
   ['System', [
     ['/photos', 'Photo Import', ImagePlus],

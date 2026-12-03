@@ -42,7 +42,7 @@ export default function Certificates() {
   if (loading || error) return <Loading error={error} />;
 
   const isDaily = e && (hr.isJoCos(e) || e.employmentStatus === 'HONORARIUM');
-  const pay = e && (isDaily ? (e.dailyRate ? `a daily rate of ₱${hr.money(e.dailyRate)}` : '') : e.actualSalary ? `an annual salary of ₱${hr.money(e.actualSalary)}` : '');
+  const pay = e && (e.employmentStatus === 'HONORARIUM' ? (e.monthlyRate ? `a monthly honorarium of ₱${hr.money(e.monthlyRate)}` : '') : isDaily ? (e.dailyRate ? `a daily rate of ₱${hr.money(e.dailyRate)}` : '') : e.actualSalary ? `an annual salary of ₱${hr.money(e.actualSalary)}` : '');
   const sp = e ? hr.splitName(e.name) : null;
 
   return (

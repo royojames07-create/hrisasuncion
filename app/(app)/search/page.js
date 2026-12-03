@@ -64,8 +64,9 @@ export default function Search() {
   if (loading || error) return <Loading error={error} />;
 
   const notApplicable = 'Not applicable (active Regular/Permanent and Coterminous only)';
-  const salary = e && (hr.isJoCos(e) || e.employmentStatus === 'HONORARIUM')
+  const salary = e && hr.isJoCos(e)
     ? (e.dailyRate ? `₱${hr.money(e.dailyRate)} / day` : '—')
+    : e && e.employmentStatus === 'HONORARIUM' ? (e.monthlyRate ? `₱${hr.money(e.monthlyRate)} / month` : '—')
     : e ? [e.sg && `SG ${e.sg}`, e.step && `Step ${e.step}`].filter(Boolean).join(' · ') || '—' : '';
 
   return (

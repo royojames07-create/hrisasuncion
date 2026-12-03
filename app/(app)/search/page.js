@@ -94,9 +94,10 @@ export default function Search() {
                   <span className="pill brand">{dash(e.employmentStatus)}</span>
                   {e.designation && <span className="pill">{e.designation}</span>}
                 </div>
-                <div className="grid g4">
+                <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))" }}>
                   <div className="stat"><div className="v" style={{ fontSize: 20 }}>{e.age ?? '—'}{e.age != null ? ' yrs' : ''}</div><div className="l">Age</div></div>
                   <div className="stat"><div className="v" style={{ fontSize: 20 }}>{e.yearsLgu ?? '—'}{e.yearsLgu != null ? (e.yearsLgu === 1 ? ' yr' : ' yrs') : ''}</div><div className="l">Years in the LGU</div></div>
+                  <div className="stat"><div className="v" style={{ fontSize: 20 }}>{e.yearsPerm ?? '—'}{e.yearsPerm != null ? (e.yearsPerm === 1 ? ' yr' : ' yrs') : ''}</div><div className="l">Years in the Government</div></div>
                   <div className="stat"><div className="v" style={{ fontSize: 20 }}>{salary}</div><div className="l">Salary grade / daily rate</div></div>
                   <div className="stat"><div className="v" style={{ fontSize: 20 }}>{dash(e.sex)}</div><div className="l">Sex</div></div>
                 </div>
@@ -116,7 +117,7 @@ export default function Search() {
               <KV rows={[['Birthdate', hr.longDate(e.birthdate)], ['Age', e.age], ['Sex', e.sex], ['Civil status', e.civilStatus], ['Eligibility', e.eligibility]]} />
             </div>
             <div className="card"><h3>Employment details</h3>
-              <KV rows={[['Employment status', e.employmentStatus], ['Salary grade', e.sg], ['Daily rate (if COS/JO)', e.dailyRate && `₱${hr.money(e.dailyRate)}`], ['Annual salary', e.actualSalary && `₱${hr.money(e.actualSalary)}`], ['Date of employment', hr.longDate(e.doe)], ['Date of original appointment', hr.longDate(e.doePerm)], ['Years in the LGU (Permanent/Regular)', e.yearsPerm]]} />
+              <KV rows={[['Employment status', e.employmentStatus], ['Salary grade', e.sg], ['Daily rate (if COS/JO)', e.dailyRate && `₱${hr.money(e.dailyRate)}`], ['Annual salary', e.actualSalary && `₱${hr.money(e.actualSalary)}`], ['Date of employment', hr.longDate(e.doe)], ['Date of original appointment', hr.longDate(e.doePerm)], ['Date of last promotion/appointment', hr.longDate(e.lastPromotion)], ['Years in the LGU (from the first day, JO/COS included)', e.yearsLgu], ['Years in the Government (from the original appointment)', e.yearsPerm]]} />
             </div>
             <div className="card"><h3>Education</h3>
               <KV rows={[["Bachelor's degree", e.bachelor], ["Master's degree", e.master], ["Doctor's degree", e.doctor], ['Highest educational attainment (if no college degree)', e.highestEduc]]} />

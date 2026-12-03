@@ -7,7 +7,7 @@ import { statusChangeLines, datesForNewStatus, titleStatus } from '@/lib/service
 import { PLANTILLA_TYPE, needsItem, vacantItems, itemOfEmployee, fieldsFromItem, vacateItem, occupyItem, itemLabel, itemNo } from '@/lib/occupancy';
 import { PageHead, Loading, EmpPicker, Input, Modal, attempt, toast } from '@/components/ui';
 import PdsUpload from '@/components/PdsUpload';
-import { EMPLOYEE_FIELDS, REQUIRED } from '@/lib/fields';
+import { EMPLOYEE_FIELDS, requiredFor } from '@/lib/fields';
 import * as hr from '@/lib/hr';
 
 // One "Employee information" card (main and CSC fields merged); fields worked out from others are not asked again:
@@ -17,7 +17,7 @@ const NAME_PARTS = ['cscLast', 'cscFirst', 'cscMiddle'];
 const NOT_ASKED = new Set(['name', 'workStatus', 'apptStatus', 'yearsCasual', 'yearFirstJo', 'natureOfWorkSpecify']);
 const byKey = Object.fromEntries(EMPLOYEE_FIELDS.map((f) => [f[0], f]));
 const GROUPS = [
-  ['main', 'Employee information', [...NAME_PARTS.map((k) => byKey[k]), ...EMPLOYEE_FIELDS.filter((f) => (f[2] === 'main' || f[2] === 'csc') && !NAME_PARTS.includes(f[0]) && !NOT_ASKED.has(f[0]))]],
+  ['main', 'Employee information', [...NAME_PARTS.map((k) => byKey[k]), ...EMPLOYEE_FIELDS.filter((f) => (f[2] === 'main' || f[2] === 'csc') && !NAME_PARTS.includes(f[0]) && !NOT_ASKED.has(f[0]) && f[0] !== 'lastPromotion').flatMap((f) => (f[0] === 'doePerm' ? [f, byKey.lastPromotion] : [f]))]],
   ['personal', 'Government IDs, personal data, contract and step increment', EMPLOYEE_FIELDS.filter((f) => f[2] === 'personal')],
 ];
 const JOCOS = ['JOB ORDER', 'CONTRACT OF SERVICE', 'JOB ORDER/CONTRACT OF SERVICE'];
@@ -75,12 +75,14 @@ export default function Encode() {
   const set = (k) => (v) => setForm((f) => {
     const next = { ...f, [k]: v };
     if (NAME_PARTS.includes(k)) next.name = composeName(next, f.name);
+    if (k === 'doePerm' && v && (!f.lastPromotion || f.lastPromotion === f.doePerm)) next.lastPromotion = v; // no promotion yet: the original appointment is the latest appointment
     return next;
   });
   const preview = useMemo(() => hr.ighrRow({ ...form, name: (form.name || '').toUpperCase() }, settings, asOf), [form, settings, asOf]);
 
   const problems = useMemo(() => {
     const p = [];
+    const REQUIRED = requiredFor(form.employmentStatus);
     for (const k of REQUIRED) {
       if (k === 'name') { if (!String(form.cscLast || '').trim()) p.push('Last Name is required.'); if (!String(form.cscFirst || '').trim()) p.push('First Name is required.'); continue; }
       if (!String(form[k] || '').trim()) p.push(`${label(k)} is required.`);
@@ -214,6 +216,7 @@ export default function Encode() {
                 {g === 'main' && <div className="small muted" style={{ gridColumn: '1 / -1', marginTop: -4 }}>Name in the records: <b>{form.name || '—'}</b></div>}
                 {fields.map(([k, , , type, options]) => {
                   const lbl = label(k, form);
+                  const REQUIRED = requiredFor(form.employmentStatus);
                   const req = REQUIRED.includes(k) || (['cscLast', 'cscFirst'].includes(k) && REQUIRED.includes('name'));
                   const miss = (tried && req && !String(form[k] || '').trim()) || (k === 'separationDate' && tried && form.status !== 'Active' && !form.separationDate);
                   if (itemType && (k === 'position' || k === 'itemNo')) {
@@ -232,7 +235,7 @@ export default function Encode() {
                     );
                   }
                   return (
-                    <label className="f" key={k} style={k === 'name' ? { gridColumn: '1 / -1' } : undefined}>
+                    <label className="f" key={k} style={k === 'doePerm' ? { gridColumnStart: 1 } : undefined}>
                       <span>{lbl}{req && <em> *</em>}</span>
                       <Input type={type} value={form[k]} onChange={set(k)} options={options} offices={settings.offices} className={miss ? 'missing' : ''} />
                       {HINTS[k] && <small>{HINTS[k]}</small>}

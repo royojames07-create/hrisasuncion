@@ -31,7 +31,7 @@ export default function MasterList() {
     { key: '#', label: '#', render: (_r, i) => i + 1 },
     ...cols.map((k) => {
       const label = (ALL_COLS.find((c) => c[0] === k) || [k, k])[1];
-      return { key: k, label, num: ['age', 'yearsLgu', 'sg', 'step'].includes(k), render: (e) => (k === 'name' ? <b>{e.name}</b> : k === 'status' ? <span className={'pill ' + (hr.isActive(e) ? 'ok' : 'bad')}>{e.status || 'Active'}</span> : show(k, e)) };
+      return { key: k, label, num: ['age', 'yearsLgu', 'yearsPerm', 'sg', 'step'].includes(k), render: (e) => (k === 'name' ? <b>{e.name}</b> : k === 'status' ? <span className={'pill ' + (hr.isActive(e) ? 'ok' : 'bad')}>{e.status || 'Active'}</span> : show(k, e)) };
     }),
   ];
 

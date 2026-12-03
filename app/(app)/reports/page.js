@@ -14,6 +14,7 @@ const CATS = {
   office: ['Office', (e) => e.officeFull || notEnc],
   ageGroup: ['Age Group', (e) => hr.ageGroup(e.age), hr.AGE_GROUPS],
   yearsGroup: ['Years in the LGU', (e) => hr.yearsGroup(e.yearsLgu), hr.YEARS_GROUPS],
+  yearsGovGroup: ['Years in the Government', (e) => hr.yearsGroup(e.yearsPerm), hr.YEARS_GROUPS],
   status: ['Employee Status', (e) => e.status || 'Active', ['Active', ...hr.REASONS]],
   sg: ['Salary Grade', (e) => e.sg || notEnc],
   position: ['Position Title', (e) => e.position || notEnc],

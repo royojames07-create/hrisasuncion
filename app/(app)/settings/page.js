@@ -4,6 +4,7 @@ import { useHR, api, saveSettings, loadCollection } from '@/lib/client';
 import { PageHead, Loading, attempt, toast } from '@/components/ui';
 import { parseWorkbook } from '@/lib/importer';
 import { DEFAULT_SETTINGS } from '@/lib/fields';
+import IghrUpload from '@/components/IghrUpload';
 
 const TEXT = [
   ['agency', 'Agency / office name'], ['lguName', 'LGU name (letterhead)'], ['province', 'Province (letterhead)'], ['hrmoName', 'Office name (letterhead)'],
@@ -103,6 +104,8 @@ export default function Settings() {
           </div>
         )}
       </div>
+
+      <IghrUpload />
 
       <div className="card">
         <h2>Agency, letterhead and signatories</h2>

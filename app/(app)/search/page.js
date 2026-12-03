@@ -116,7 +116,7 @@ export default function Search() {
               <KV rows={[['Birthdate', hr.longDate(e.birthdate)], ['Age', e.age], ['Sex', e.sex], ['Civil status', e.civilStatus], ['Eligibility', e.eligibility]]} />
             </div>
             <div className="card"><h3>Employment details</h3>
-              <KV rows={[['Employment status', e.employmentStatus], ['Salary grade', e.sg], ['Daily rate (if COS/JO)', e.dailyRate && `₱${hr.money(e.dailyRate)}`], ['Annual salary', e.actualSalary && `₱${hr.money(e.actualSalary)}`], ['Date of employment', hr.longDate(e.doe)], ['Date of employment (Permanent/Regular)', hr.longDate(e.doePerm)], ['Years in the LGU (Permanent/Regular)', e.yearsPerm]]} />
+              <KV rows={[['Employment status', e.employmentStatus], ['Salary grade', e.sg], ['Daily rate (if COS/JO)', e.dailyRate && `₱${hr.money(e.dailyRate)}`], ['Annual salary', e.actualSalary && `₱${hr.money(e.actualSalary)}`], ['Date of employment', hr.longDate(e.doe)], ['Date of original appointment', hr.longDate(e.doePerm)], ['Years in the LGU (Permanent/Regular)', e.yearsPerm]]} />
             </div>
             <div className="card"><h3>Education</h3>
               <KV rows={[["Bachelor's degree", e.bachelor], ["Master's degree", e.master], ["Doctor's degree", e.doctor], ['Highest educational attainment (if no college degree)', e.highestEduc]]} />

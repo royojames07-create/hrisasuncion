@@ -10,24 +10,39 @@ import PdsUpload from '@/components/PdsUpload';
 import { EMPLOYEE_FIELDS, REQUIRED } from '@/lib/fields';
 import * as hr from '@/lib/hr';
 
+// One "Employee information" card (main and CSC fields merged); fields worked out from others are not asked again:
+// the name is built from Last/First/Middle name, the CSC appointment code comes from the Employment Status,
+// JO/COS years and year first engaged come from the Date of Employment, and the nature of work (specify) is the Position Title.
+const NAME_PARTS = ['cscLast', 'cscFirst', 'cscMiddle'];
+const NOT_ASKED = new Set(['name', 'workStatus', 'apptStatus', 'yearsCasual', 'yearFirstJo', 'natureOfWorkSpecify']);
+const byKey = Object.fromEntries(EMPLOYEE_FIELDS.map((f) => [f[0], f]));
 const GROUPS = [
-  ['main', 'Employee information'],
-  ['csc', 'CSC / IGHR information (for the CSC Inventory of Government Human Resources)'],
-  ['personal', 'Government IDs, personal data, contract and step increment'],
+  ['main', 'Employee information', [...NAME_PARTS.map((k) => byKey[k]), ...EMPLOYEE_FIELDS.filter((f) => (f[2] === 'main' || f[2] === 'csc') && !NAME_PARTS.includes(f[0]) && !NOT_ASKED.has(f[0]))]],
+  ['personal', 'Government IDs, personal data, contract and step increment', EMPLOYEE_FIELDS.filter((f) => f[2] === 'personal')],
 ];
+const JOCOS = ['JOB ORDER', 'CONTRACT OF SERVICE', 'JOB ORDER/CONTRACT OF SERVICE'];
+// SURNAME, FIRST NAME M.I. from the name parts (the middle initial is kept from the old name when no middle name is given)
+function composeName(f, prev) {
+  const last = String(f.cscLast || '').trim().toUpperCase();
+  const first = String(f.cscFirst || '').trim().toUpperCase().replace(/\b(JR|SR)\b\.?/g, '$1.');
+  if (!last) return prev || '';
+  const mi = f.cscMiddle ? String(f.cscMiddle).trim().charAt(0).toUpperCase() : hr.splitName(prev || '').middleInitial;
+  return `${last}, ${first}${mi ? ` ${mi}.` : ''}`.replace(/\s+/g, ' ').trim();
+}
 const HINTS = {
-  name: 'SURNAME, FIRST NAME M.I. (saved in capital letters)', sg: 'Type N/A for JO/COS', eligibility: 'Type NONE if none',
+  cscLast: 'Saved in capital letters.', cscFirst: 'e.g. JUAN JR.', sg: 'Type N/A for JO/COS', eligibility: 'Type NONE if none',
   status: 'Change only when the employee leaves', separationDate: 'Required if status is not Active', remarks: 'e.g., Office Order or reference no.',
-  cscLast: 'Blank = taken from Name of Employee.', cscFirst: 'e.g. JUAN JR. Blank = taken from Name of Employee.', cscMiddle: 'Complete middle name, not the initial.',
-  posClass: 'Blank = 1 if SG 1-10, 2 if SG 11 and up.', apptStatus: 'Blank = from Employment Status.', lastPromotion: 'Step increments are counted every 3 years from this date or the Date of Employment (Permanent/Regular), whichever is later.',
+  cscMiddle: 'Complete middle name, not the initial.',
+  posClass: 'Blank = 1 if SG 1-10, 2 if SG 11 and up.', lastPromotion: 'Step increments are counted every 3 years from this date or the Date of Original Appointment, whichever is later.',
   doePerm: 'Also used for step increments when it is later than the Date of Last Promotion.',
   tempApptDate: 'For Temporary appointees: the one-year appointment ends a year after this date; the eligibility reminder starts 3 months before.',
   csLevel: 'Blank = estimated from Eligibility (check it).', cscEducLevel: 'As of first/original appointment. Blank = from the degrees encoded.',
-  jocosc6: 'Plantilla positions only. Choose "No" if none.', natureOfWorkSpecify: 'e.g. Driver, Janitor. Blank = position title.',
-  yearsCasual: 'Whole years. Blank = counted from Date of Employment.', yearFirstJo: 'YYYY. Blank = year of Date of Employment.',
+  jocosc6: 'Plantilla positions only. Choose "No" if none.', 
   contractEnd: 'Used for the contract-expiry alerts.', lastStepIncrement: 'For reference only.',
 };
 const LIST_NAMES = { plantilla: 'IGHR Plantilla', casual: 'IGHR Casual-Contractual', jocos: 'IGHR JO-COS' };
+
+const label = (k, form = {}) => (k === 'doe' && JOCOS.includes(form.employmentStatus) ? 'Date of Employment (JO/COS)' : byKey[k][1]);
 
 export default function Encode() {
   const { employees, settings, asOf, loading, error } = useHR();
@@ -51,18 +66,25 @@ export default function Encode() {
   useEffect(() => {
     if (current) {
       const { age, yearsLgu, yearsPerm, officeFull, stationFull, ...raw } = current;
-      setForm(raw);
+      const sp = hr.splitName(raw.name);
+      setForm({ ...raw, cscLast: raw.cscLast || sp.last, cscFirst: raw.cscFirst || [sp.first, sp.ext].filter(Boolean).join(' ') });
     } else if (!id) setForm({ status: 'Active' });
     setTried(false); setAssign(null);
   }, [current?.id, id]); // eslint-disable-line
 
-  const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v }));
+  const set = (k) => (v) => setForm((f) => {
+    const next = { ...f, [k]: v };
+    if (NAME_PARTS.includes(k)) next.name = composeName(next, f.name);
+    return next;
+  });
   const preview = useMemo(() => hr.ighrRow({ ...form, name: (form.name || '').toUpperCase() }, settings, asOf), [form, settings, asOf]);
 
   const problems = useMemo(() => {
     const p = [];
-    for (const k of REQUIRED) if (!String(form[k] || '').trim()) p.push(`${EMPLOYEE_FIELDS.find((f) => f[0] === k)[1]} is required.`);
-    if (form.name && !hr.nameFormatOk(form.name.toUpperCase())) p.push('Name should be written SURNAME, FIRST NAME M.I.');
+    for (const k of REQUIRED) {
+      if (k === 'name') { if (!String(form.cscLast || '').trim()) p.push('Last Name is required.'); if (!String(form.cscFirst || '').trim()) p.push('First Name is required.'); continue; }
+      if (!String(form[k] || '').trim()) p.push(`${label(k)} is required.`);
+    }
     if (form.status && form.status !== 'Active' && !form.separationDate) p.push('Date of Separation is required when the Employee Status is not Active.');
     const dup = form.name && employees.find((e) => e.id !== form.id && hr.nameKey(e.name) === hr.nameKey(form.name));
     if (dup) p.push(`Another record has the same name: ${dup.name} (${dup.position || 'no position'}).`);
@@ -98,7 +120,8 @@ export default function Encode() {
       if (data.employmentStatus === 'REGULAR - PERMANENT' && (!fid || asg.reason !== 'Original appointment')) Object.assign(data, fid ? { lastPromotion: asg.date } : { doePerm: data.doePerm || asg.date });
       if (data.employmentStatus === 'TEMPORARY') data.tempApptDate = asg.date;
     }
-    if (ch) Object.assign(data, datesForNewStatus(ch.to, ch.date, data));
+    if (ch) { Object.assign(data, datesForNewStatus(ch.to, ch.date, data)); data.apptStatus = ''; data.workStatus = ''; } // CSC code follows the new status
+    if (!data.name) data.name = composeName(data, '');
     for (const k of Object.keys(data)) if (typeof data[k] === 'string') data[k] = data[k].trim();
     data.name = data.name.toUpperCase().replace(/\s+/g, ' ');
     if (data.status === 'Active') data.separationDate = data.separationDate || '';
@@ -184,18 +207,20 @@ export default function Encode() {
 
       <div className="split">
         <div>
-          {GROUPS.map(([g, title]) => (
+          {GROUPS.map(([g, title, fields]) => (
             <div className="card" key={g}>
               <h2>{title}</h2>
               <div className="fields">
-                {EMPLOYEE_FIELDS.filter((f) => f[2] === g).map(([k, label, , type, options]) => {
-                  const req = REQUIRED.includes(k);
+                {g === 'main' && <div className="small muted" style={{ gridColumn: '1 / -1', marginTop: -4 }}>Name in the records: <b>{form.name || '—'}</b></div>}
+                {fields.map(([k, , , type, options]) => {
+                  const lbl = label(k, form);
+                  const req = REQUIRED.includes(k) || (['cscLast', 'cscFirst'].includes(k) && REQUIRED.includes('name'));
                   const miss = (tried && req && !String(form[k] || '').trim()) || (k === 'separationDate' && tried && form.status !== 'Active' && !form.separationDate);
                   if (itemType && (k === 'position' || k === 'itemNo')) {
                     const shown = assign ? (k === 'position' ? assign.item.position : itemNo(assign.item)) : form[k];
                     return (
                       <label className="f" key={k} style={k === 'position' ? { gridColumn: '1 / -1' } : undefined}>
-                        <span>{label}{req && <em> *</em>}</span>
+                        <span>{lbl}{req && <em> *</em>}</span>
                         {k === 'position' ? (
                           <div className="row">
                             <input value={shown || ''} readOnly className={tried && !assign && !(heldItem && heldItem.type === itemType) ? 'missing' : ''} style={{ background: 'var(--soft)', flex: '1 1 220px', width: 'auto' }} placeholder={`Choose a vacant ${itemType} item`} />
@@ -208,7 +233,7 @@ export default function Encode() {
                   }
                   return (
                     <label className="f" key={k} style={k === 'name' ? { gridColumn: '1 / -1' } : undefined}>
-                      <span>{label}{req && <em> *</em>}</span>
+                      <span>{lbl}{req && <em> *</em>}</span>
                       <Input type={type} value={form[k]} onChange={set(k)} options={options} offices={settings.offices} className={miss ? 'missing' : ''} />
                       {HINTS[k] && <small>{HINTS[k]}</small>}
                     </label>
@@ -265,7 +290,7 @@ export default function Encode() {
           {change.record && change.date && (
             <p className="small muted">The current line of the service record will end on <b>{hr.fmtDate(hr.addDays(change.date, -1))}</b>, and a new line will start on <b>{hr.fmtDate(change.date)}</b>: {form.position || '(position)'}, {titleStatus(change.to)}. {(service.rows || []).some((r) => r.employeeId === form.id) ? '' : `Since there is no service record yet, the previous appointment (${titleStatus(change.from)}) is added first.`}</p>
           )}
-          <p className="small muted">The date is also saved as the {change.to === 'REGULAR - PERMANENT' ? 'Date of Employment (Permanent/Regular)' : change.to === 'TEMPORARY' ? 'Date of Temporary Appointment' : ['CASUAL', 'JOB ORDER', 'CONTRACT OF SERVICE'].includes(change.to) ? 'Contract Start' : 'Date of Last Promotion/Appointment'}.</p>
+          <p className="small muted">The date is also saved as the {change.to === 'REGULAR - PERMANENT' ? 'Date of Original Appointment' : change.to === 'TEMPORARY' ? 'Date of Temporary Appointment' : ['CASUAL', 'JOB ORDER', 'CONTRACT OF SERVICE'].includes(change.to) ? 'Contract Start' : 'Date of Last Promotion/Appointment'}.</p>
           <div className="row">
             <button className="primary" disabled={!change.date || busy} onClick={() => doSave(change)}>{busy ? 'Saving…' : 'Save the change'}</button>
             <button onClick={() => setChange(null)}>Cancel</button>

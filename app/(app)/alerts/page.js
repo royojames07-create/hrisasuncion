@@ -54,7 +54,7 @@ export default function Alerts() {
       ['Employee', 'Position', 'Temporary appointment', 'Ends on', 'Start processing by', 'Action'],
       a.temp.map((x) => [x.emp, x.emp.position, hr.fmtDate(x.start), hr.fmtDate(x.expiry), hr.fmtDate(x.processBy), x.order === 1 ? `Expired ${-x.daysLeft} day(s) ago` : x.order === 0 ? 'Encode the date of temporary appointment' : `${x.state} · ${x.daysLeft} day(s) left`]),
       'No temporary appointment needs action'],
-    ['Step increments due (next 90 days)', 'Active Regular/Permanent and Coterminous employees only. Due every 3 years counted from the Date of Last Promotion/Appointment or the Date of Employment (Permanent/Regular), whichever is later. Employees at step 8 are skipped.',
+    ['Step increments due (next 90 days)', 'Active Regular/Permanent and Coterminous employees only. Due every 3 years counted from the Date of Last Promotion/Appointment or the Date of Original Appointment, whichever is later. Employees at step 8 are skipped.',
       ['Employee', 'Office', 'Basis date', 'Step increment due'], a.step.map((x) => [x.emp, x.emp.office, x.basisLabel, hr.fmtDate(x.due)]), 'None in the next 90 days'],
     ['Loyalty awards (next 12 months)', 'Active Regular/Permanent and Coterminous employees only. 10 years of continuous service, then every 5 years.',
       ['Employee', 'Office', 'Date of employment', 'Milestone'], a.loyalty.map((x) => [x.emp, x.emp.office, hr.fmtDate(x.emp.doe), x.milestone]), 'None in the next 12 months'],
@@ -80,7 +80,7 @@ export default function Alerts() {
       </PageHead>
       {a.missingBasis.length > 0 && (
         <div className="note warn">
-          {a.missingBasis.length} Regular/Permanent or Coterminous employee(s) have neither a Date of Last Promotion/Appointment nor a Date of Employment (Permanent/Regular), so their step increment cannot be computed:{' '}
+          {a.missingBasis.length} Regular/Permanent or Coterminous employee(s) have neither a Date of Last Promotion/Appointment nor a Date of Original Appointment, so their step increment cannot be computed:{' '}
           {a.missingBasis.slice(0, 12).map((e, i) => <span key={e.id}>{i ? ', ' : ''}<Link href={`/encode?id=${e.id}`}>{e.name}</Link></span>)}{a.missingBasis.length > 12 ? ` and ${a.missingBasis.length - 12} more (see Data Check)` : ''}.
         </div>
       )}

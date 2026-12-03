@@ -134,7 +134,8 @@ export default function Plantilla() {
           { key: 'position', label: 'Position title' },
           { key: 'incumbent', label: 'Incumbent', sort: (r) => r.empName || r.incumbent || '', render: (r) => r.empId
             ? <span><Link href={`/search?id=${r.empId}`} onClick={(e) => e.stopPropagation()}>{r.empName}</Link>{r.match === 'Linked' ? <span className="pill brand" style={{ marginLeft: 4 }}>linked</span> : r.match && r.match !== 'Exact' && <span className="pill warn" style={{ marginLeft: 4 }} title={`Written in the plantilla as ${r.incumbent}`}>close</span>}{r.effectiveStatus === 'Vacant' && <span className="pill bad" style={{ marginLeft: 4 }}>separated</span>}</span>
-            : /^VACANT|^NO APPROP/i.test(String(r.incumbent || '').trim()) || !String(r.incumbent || '').trim() ? <span className="muted">{r.incumbent || 'VACANT'}</span>
+            : hr.isNoAppropriation(r) ? <span className="muted">NO APPROPRIATION</span>
+            : /^VACANT/i.test(String(r.incumbent || '').trim()) || !String(r.incumbent || '').trim() ? <span className="muted">{r.incumbent || 'VACANT'}</span>
             : <span>{r.incumbent} <span className="pill bad" style={{ marginLeft: 4 }}>not in records</span></span> },
           { key: 'sg27', label: 'SG', num: true, render: (r) => r.sg27 || r.sg26 },
           { key: 'step27', label: 'Step', num: true, render: (r) => r.step27 || r.step26 },
@@ -170,7 +171,7 @@ export default function Plantilla() {
             </div>
           )}
           {edit.id && <Occupancy item={edit} live={live} employees={employees} onDone={() => setEdit(null)} />}
-          {edit.id && !edit.occupantId && String(edit.incumbent || '').trim() && !/^VACANT|^NO APPROP/i.test(String(edit.incumbent).trim()) && (
+          {edit.id && !edit.occupantId && String(edit.incumbent || '').trim() && !/^VACANT/i.test(String(edit.incumbent).trim()) && !hr.isNoAppropriation(edit) && (
             <label className="f"><span>Employee in records (only to correct the match when the incumbent&rsquo;s name is spelled differently)</span>
               <div className="row" style={{ flexWrap: 'nowrap' }}>
                 <EmpPicker employees={employees} value={edit.linkedEmpId || live?.empId || ''} onPick={(e) => setEdit({ ...edit, linkedEmpId: e.id })} style={{ flex: 1 }} />

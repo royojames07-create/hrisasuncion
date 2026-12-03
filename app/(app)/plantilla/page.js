@@ -5,7 +5,7 @@ import { useHR, useCollection, api } from '@/lib/client';
 import { PageHead, Loading, DataTable, Modal, EmpPicker, attempt } from '@/components/ui';
 import { downloadXlsx } from '@/lib/importer';
 import * as hr from '@/lib/hr';
-import { vacateItem, positionHistory, historyText, occupantOf, isDeclaredVacant, awaitingDeclaration } from '@/lib/occupancy';
+import { vacateItem, fundItem, positionHistory, historyText, occupantOf, isDeclaredVacant, awaitingDeclaration } from '@/lib/occupancy';
 
 const FIELDS = [
   ['type', 'Type', ['Permanent', 'Casual', 'Unfunded']], ['officePlantilla', 'Office (as in the plantilla)'], ['office', 'Office code'],
@@ -21,6 +21,8 @@ export default function Plantilla() {
   const [state, setState] = useState('');
   const [q, setQ] = useState('');
   const [edit, setEdit] = useState(null);
+  const [sel, setSel] = useState([]);
+  const [bulk, setBulk] = useState(null);
 
   const matched = useMemo(() => hr.matchPlantilla(pl.rows || [], employees), [pl.rows, employees]);
   const sum = hr.plantillaSummary(matched);
@@ -52,6 +54,16 @@ export default function Plantilla() {
     downloadXlsx(`Plantilla Items ${asOf}.xlsx`, [{ name: 'Plantilla Items', rows: [head, ...rows.map((r) => [r.type, r.officePlantilla, r.office, r.itemOld, r.itemNew, r.position, r.incumbent, r.empName, r.match, r.sg26, r.step26, r.rate26, r.sg27, r.step27, r.rate27, r.type === 'Unfunded' ? 'Unfunded' : r.effectiveStatus, r.checks.join('; ')])] }]);
   }
 
+  // Fund several unfunded items at once (e.g. all items funded by the same appropriation ordinance)
+  async function fundSelected() {
+    if (!bulk.date) { alert('Enter the date the funding takes effect.'); return; }
+    const items = matched.filter((r) => sel.includes(r.id) && r.type === 'Unfunded');
+    const ok = await attempt(async () => { for (const it of items) await api.update('plantilla', it.id, fundItem(it, bulk)); }, `${items.length} item(s) funded and declared vacant.`);
+    if (ok) { setBulk(null); setSel([]); }
+  }
+  const unfundedShown = rows.filter((r) => r.type === 'Unfunded');
+  const toggle = (id) => setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+
   if (loading || error || pl.loading) return <Loading error={error || pl.error} />;
   const statusPill = (r) => r.type === 'Unfunded' ? <span className="pill">Unfunded</span> : <span className={'pill ' + (r.effectiveStatus === 'Filled' ? 'ok' : 'warn')}>{r.effectiveStatus}</span>;
 
@@ -76,8 +88,18 @@ export default function Plantilla() {
         <select value={state} onChange={(e) => setState(e.target.value)} style={{ width: 180 }}><option value="">Filled and vacant</option><option value="Filled">Filled</option><option value="Vacant">Vacant</option><option value="check">Rows to check</option></select>
         <span className="muted small">{rows.length} rows</span>
       </div>
+      {type === 'Unfunded' && unfundedShown.length > 0 && (
+        <div className="note row" style={{ justifyContent: 'space-between' }}>
+          <span>Tick the items that have been funded, then click <b>Mark as funded</b>. They become declared vacancies, ready to be filled through appointments.</span>
+          <span className="row">
+            <button className="sm" onClick={() => setSel(sel.length === unfundedShown.length ? [] : unfundedShown.map((r) => r.id))}>{sel.length === unfundedShown.length ? 'Clear selection' : 'Select all shown'}</button>
+            <button className="sm primary" disabled={!sel.length} onClick={() => setBulk({ date: hr.todayISO(), type: 'Permanent', reference: '' })}>Mark {sel.length || ''} as funded…</button>
+          </span>
+        </div>
+      )}
       <div className="card tight">
         <DataTable rows={rows} onRowClick={(r) => setEdit({ ...r })} columns={[
+          ...(type === 'Unfunded' ? [{ key: 'sel', label: '', sort: (r) => (sel.includes(r.id) ? 0 : 1), render: (r) => <input type="checkbox" checked={sel.includes(r.id)} onClick={(e) => e.stopPropagation()} onChange={() => toggle(r.id)} style={{ width: 'auto' }} /> }] : []),
           { key: 'type', label: 'Type' },
           { key: 'office', label: 'Office', render: (r) => r.office || r.officePlantilla },
           { key: 'item', label: 'Item no.', sort: (r) => Number(r.itemNew || r.itemOld) || r.itemNew || r.itemOld, render: (r) => <span className="nowrap">{r.itemOld}{r.itemNew && r.itemNew !== r.itemOld ? ` / ${r.itemNew}` : ''}</span> },
@@ -91,6 +113,14 @@ export default function Plantilla() {
           { key: 'checks', label: 'What to check', sort: (r) => r.checks.length, render: (r) => <span className="small"><span style={{ color: 'var(--warn)' }}>{r.checks.join('; ')}</span>{r.doneChecks?.length > 0 && <span className="muted">{r.checks.length ? ' · ' : ''}✓ {r.doneChecks.length} checked</span>}</span> },
         ]} />
       </div>
+
+      {bulk && (
+        <Modal title={`Mark ${sel.length} item(s) as funded`} onClose={() => setBulk(null)}>
+          <FundFields form={bulk} setForm={setBulk} />
+          <p className="small muted">Each item becomes a declared vacancy from this date and appears in the vacant items when encoding an appointment. The funding is recorded in each item&rsquo;s position history.</p>
+          <div className="row"><button className="primary" onClick={fundSelected}>Mark as funded</button><button onClick={() => setBulk(null)}>Cancel</button></div>
+        </Modal>
+      )}
 
       {edit && (() => { const live = matched.find((r) => r.id === edit.id); return (
         <Modal title={edit.id ? 'Edit plantilla item' : 'Add plantilla item'} onClose={() => setEdit(null)}>
@@ -143,6 +173,11 @@ function Occupancy({ item, live, employees, onDone }) {
   const [form, setForm] = useState(null);
   const occ = live && live.empId ? employees.find((e) => e.id === live.empId) : null;
   const history = positionHistory(item, live);
+  async function fund() {
+    if (!form.date) { alert('Enter the date the funding takes effect.'); return; }
+    const ok = await attempt(() => api.update('plantilla', item.id, fundItem(live || item, form)), 'Item funded and declared vacant.');
+    if (ok) onDone();
+  }
   async function declare() {
     if (!form.date) { alert('Enter the date the item becomes vacant.'); return; }
     const ok = await attempt(() => api.update('plantilla', item.id, vacateItem(live || item, { date: form.date, reason: form.reason, emp: occ })), 'Item declared vacant.');
@@ -152,15 +187,24 @@ function Occupancy({ item, live, employees, onDone }) {
     <div className="card" style={{ background: '#f8fafc' }}>
       <div className="row" style={{ justifyContent: 'space-between' }}>
         <div>
-          <b>{isDeclaredVacant(item) ? 'Declared vacant' : occ ? `Occupied by ${occ.name}` : 'Occupied'}</b>
+          <b>{item.type === 'Unfunded' ? 'Unfunded (no appropriation yet)' : isDeclaredVacant(item) ? 'Declared vacant' : occ ? `Occupied by ${occ.name}` : 'Occupied'}</b>
           {isDeclaredVacant(item) && item.vacantSince && <span className="small muted"> · since {hr.fmtDate(item.vacantSince)}{item.vacancyReason ? ` (${item.vacancyReason})` : ''}</span>}
           {occ && !hr.isActive(occ) && <span className="pill bad" style={{ marginLeft: 6 }}>{occ.status} {hr.fmtDate(occ.separationDate)}</span>}
         </div>
+        {item.type === 'Unfunded' && !form && (
+          <button className="sm primary" onClick={() => setForm({ funding: true, date: hr.todayISO(), type: 'Permanent', reference: '' })}>Mark as funded…</button>
+        )}
         {!isDeclaredVacant(item) && item.type !== 'Unfunded' && !form && (
           <button className="sm danger" onClick={() => setForm({ date: occ && !hr.isActive(occ) ? occ.separationDate || '' : '', reason: occ && !hr.isActive(occ) ? `${occ.status} – ${occ.name}` : 'Resigned' })}>Declare vacant…</button>
         )}
       </div>
-      {form && (
+      {form && form.funding && (
+        <div style={{ marginTop: 10 }}>
+          <FundFields form={form} setForm={setForm} />
+          <div className="row"><button className="primary sm" onClick={fund}>Mark as funded</button><button className="sm" onClick={() => setForm(null)}>Cancel</button></div>
+        </div>
+      )}
+      {form && !form.funding && (
         <div className="fields" style={{ marginTop: 10 }}>
           <label className="f"><span>Vacant effective</span><input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></label>
           <label className="f" style={{ gridColumn: 'span 2' }}><span>Reason</span><input value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} list="vacancy-reasons" /></label>
@@ -174,13 +218,23 @@ function Occupancy({ item, live, employees, onDone }) {
           <thead><tr><th>Occupant</th><th>From</th><th>To</th><th>Remarks</th></tr></thead>
           <tbody>{history.map((h, i) => (
             <tr key={i}>
-              <td>{h.vacant ? <span className="pill warn">Vacant</span> : h.empId ? <Link href={`/search?id=${h.empId}`}>{h.name}</Link> : h.name}</td>
-              <td className="nowrap">{hr.fmtDate(h.from) || '—'}</td><td className="nowrap">{h.to ? hr.fmtDate(h.to) : h.vacant ? 'until filled' : 'Present'}</td>
+              <td>{h.funded ? <span className="pill ok">Funded</span> : h.vacant ? <span className="pill warn">Vacant</span> : h.empId ? <Link href={`/search?id=${h.empId}`}>{h.name}</Link> : h.name}</td>
+              <td className="nowrap">{hr.fmtDate(h.from) || '—'}</td><td className="nowrap">{h.funded ? '—' : h.to ? hr.fmtDate(h.to) : h.vacant ? 'until filled' : 'Present'}</td>
               <td className="small">{h.reason}{h.inferred ? '' : ''}</td>
             </tr>
           ))}</tbody>
         </table>
       )}
+    </div>
+  );
+}
+
+function FundFields({ form, setForm }) {
+  return (
+    <div className="fields">
+      <label className="f"><span>Funded effective</span><input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></label>
+      <label className="f"><span>Becomes a</span><select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}><option>Permanent</option><option>Casual</option></select></label>
+      <label className="f" style={{ gridColumn: '1 / -1' }}><span>Funding reference (e.g. Appropriation Ordinance No., CY budget)</span><input value={form.reference} onChange={(e) => setForm({ ...form, reference: e.target.value })} placeholder="Appropriation Ordinance No. __, s. 2027" /></label>
     </div>
   );
 }

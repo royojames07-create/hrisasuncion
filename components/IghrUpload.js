@@ -12,6 +12,7 @@ import { statusChangeLines, titleStatus } from '@/lib/servicerecord';
 
 const LABEL = Object.fromEntries(EMPLOYEE_FIELDS.map(([k, l]) => [k, l.replace(/\s*\((CSC|full|1-8|type NONE if none)\)$/, '')]));
 const POSITION_FIELDS = ['position', 'itemNo', 'sg', 'authSalary'];
+const show = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? hr.fmtDate(v) : v);
 const norm = (v) => String(v ?? '').replace(/\s+/g, ' ').trim().toUpperCase();
 const same = (k, a, b) => (['authSalary', 'actualSalary'].includes(k) ? hr.num(a) === hr.num(b) : norm(a) === norm(b));
 
@@ -34,11 +35,13 @@ function planUpdate(r, emp, blanksOnly, ctx) {
   const holdPosition = r.kind === 'plantilla' && r.fields.itemNo && norm(r.fields.itemNo) !== norm(emp.itemNo);
   if (holdPosition) notes.push(`Item No. in the report is ${r.fields.itemNo}, the record has ${emp.itemNo || 'none'}. Position changes go through Encoding (Choose from vacant items), so the position was not changed.`);
   for (const [k, v] of Object.entries(r.fields)) {
-    const cur = shown[k] !== undefined && shown[k] !== '' ? shown[k] : emp[k];
+    const cur = k === 'doe' ? emp.doe : shown[k] !== undefined && shown[k] !== '' ? shown[k] : emp[k];
     if (!v || same(k, cur, v)) continue;
+    // a hiring year only: keep the exact date already in the record when the year is the same
+    if (k === 'doe' && r.doeYearOnly && String(cur || '').slice(0, 4) === v.slice(0, 4)) continue;
     if (holdPosition && POSITION_FIELDS.includes(k)) continue;
     if (blanksOnly && String(cur ?? '').trim()) continue;
-    changes.push({ k, from: cur || '', to: v });
+    changes.push({ k, from: cur || '', to: v, note: k === 'doe' && r.doeYearOnly ? 'from the year of original hiring as JO/COS; the report has no month and day' : '' });
   }
   if (r.kind === 'plantilla' && r.officeText && !r.fields.office) notes.push(`Office “${r.officeText}” is not in the office list (Settings), so the office was not changed.`);
   const fileStatus = r.employmentStatus;
@@ -154,7 +157,7 @@ export default function IghrUpload() {
       const start = f.lastPromotion || f.doePerm || '';
       const rec = {
         ...f, name: p.r.name, employmentStatus: p.r.employmentStatus, status: 'Active',
-        position: f.position || f.natureOfWorkSpecify || '', doe: f.doePerm || '',
+        position: f.position || f.natureOfWorkSpecify || '', doe: f.doePerm || f.doe || '',
         ...(p.item ? fieldsFromItem(p.item) : {}),
         ...(p.r.kind === 'plantilla' && f.authSalary ? { authSalary: f.authSalary } : {}),
         ...(p.r.employmentStatus === 'TEMPORARY' && start ? { tempApptDate: start } : {}),
@@ -218,9 +221,9 @@ export default function IghrUpload() {
                   <td className="small">
                     {p.blocked && <div style={{ color: 'var(--bad)' }}>{p.blocked}</div>}
                     {p.c.action === 'update' && p.emp && (p.changes.length ? (
-                      <ul style={{ margin: 0, paddingLeft: 16 }}>{p.changes.map((x) => <li key={x.k}>{LABEL[x.k] || x.k}: <span className="muted">{x.from || '(blank)'}</span> → <b>{x.to}</b></li>)}</ul>
+                      <ul style={{ margin: 0, paddingLeft: 16 }}>{p.changes.map((x) => <li key={x.k}>{LABEL[x.k] || x.k}: <span className="muted">{show(x.from) || '(blank)'}</span> → <b>{show(x.to)}</b>{x.note && <span className="muted"> ({x.note})</span>}</li>)}</ul>
                     ) : <span className="muted">No changes — <Link href={`/search?id=${p.emp.id}`}>{p.emp.name}</Link> already matches the report.</span>)}
-                    {p.c.action === 'new' && !p.blocked && <div>New {titleStatus(p.r.employmentStatus)} employee{p.item ? <>, appointed to <b>{itemLabel(p.item)}</b></> : ''}.</div>}
+                    {p.c.action === 'new' && !p.blocked && <div>New {titleStatus(p.r.employmentStatus)} employee{p.r.fields.doe ? `, employed ${hr.fmtDate(p.r.fields.doe)}${p.r.doeYearOnly ? ' (year of original hiring)' : ''}` : ''}{p.item ? <>, appointed to <b>{itemLabel(p.item)}</b></> : ''}.</div>}
                     {(p.notes || []).map((n, i) => <div key={i} style={{ color: 'var(--warn)' }}>{n}</div>)}
                   </td>
                 </tr>

@@ -7,6 +7,7 @@ import { statusChangeLines, datesForNewStatus, titleStatus } from '@/lib/service
 import { PLANTILLA_TYPE, needsItem, vacantItems, itemOfEmployee, fieldsFromItem, vacateItem, occupyItem, itemLabel, itemNo } from '@/lib/occupancy';
 import { PageHead, Loading, EmpPicker, Input, Modal, attempt, toast } from '@/components/ui';
 import PdsUpload from '@/components/PdsUpload';
+import ConvertTemporary from '@/components/ConvertTemporary';
 import { EMPLOYEE_FIELDS, requiredFor } from '@/lib/fields';
 import * as hr from '@/lib/hr';
 
@@ -54,6 +55,7 @@ export default function Encode() {
   const [busy, setBusy] = useState(false);
   const [tried, setTried] = useState(false);
   const [pdsOpen, setPdsOpen] = useState(false);
+  const [convertOpen, setConvertOpen] = useState(false);
   const [change, setChange] = useState(null); // employment status change waiting for its date of appointment
   const service = useCollection('service');
   const plantilla = useCollection('plantilla');
@@ -204,6 +206,7 @@ export default function Encode() {
           <EmpPicker employees={employees} value={id} onPick={(x) => router.push(`/encode?id=${x.id}`)} style={{ flex: '1 1 300px' }} />
           <span className={'pill ' + (editing ? 'warn' : 'ok')}>{editing ? 'Editing' : 'New employee'}</span>
           {editing && <Link href={`/search?id=${form.id}`} className="small">Open profile →</Link>}
+          {editing && current && current.employmentStatus === 'TEMPORARY' && <button className="sm primary" onClick={() => setConvertOpen(true)}>Convert to permanent…</button>}
         </div>
       </div>
 
@@ -283,6 +286,7 @@ export default function Encode() {
         </div>
       </div>
       {pdsOpen && <PdsUpload onClose={() => setPdsOpen(false)} />}
+      {convertOpen && current && <ConvertTemporary emp={current} onClose={() => setConvertOpen(false)} />}
       {change && (
         <Modal title="Change of employment status" onClose={() => setChange(null)}>
           <p><b>{form.name}</b>: <span className="pill">{titleStatus(change.from)}</span> → <span className="pill brand">{titleStatus(change.to)}</span></p>

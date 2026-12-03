@@ -8,6 +8,7 @@ import { resizeImage } from '@/lib/photo';
 import * as hr from '@/lib/hr';
 import { statusHistory, srDate, srSalary } from "@/lib/servicerecord";
 import { positionHistory, historyText } from '@/lib/occupancy';
+import ConvertTemporary from '@/components/ConvertTemporary';
 
 const dash = (v) => (v === null || v === undefined || v === '' ? '—' : v);
 
@@ -26,6 +27,7 @@ export default function Search() {
   const id = params.get('id');
   const e = employees.find((x) => x.id === id);
   const [photo, setPhoto] = useState(null);
+  const [convert, setConvert] = useState(null);
   const fileRef = useRef(null);
 
   useEffect(() => {
@@ -103,6 +105,8 @@ export default function Search() {
                 </div>
                 <div className="row noprint" style={{ marginTop: 12 }}>
                   <Link className="btn primary sm" href={`/encode?id=${e.id}`}>Edit record</Link>
+                  {e.employmentStatus === 'TEMPORARY' && hr.isActive(e) && <button className="sm" onClick={() => setConvert(e)}>Convert to permanent…</button>}
+                  {convert && <ConvertTemporary emp={convert} onClose={() => setConvert(null)} />}
                   <Link className="btn sm" href={`/certificates?id=${e.id}`}>Certificate / Service Record</Link>
                   <Link className="btn sm" href={`/ipcr?emp=${e.id}`}>IPCR</Link>
                   <Link className="btn sm" href={`/trainings?emp=${e.id}`}>Trainings</Link>

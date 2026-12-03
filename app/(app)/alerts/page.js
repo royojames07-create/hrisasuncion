@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { useHR } from '@/lib/client';
 import { PageHead, Loading } from '@/components/ui';
+import ConvertTemporary from '@/components/ConvertTemporary';
 import { downloadXlsx } from '@/lib/importer';
 import * as hr from '@/lib/hr';
 
@@ -27,6 +28,7 @@ function Section({ title, note, head, rows, empty }) {
 export default function Alerts() {
   const { employees, settings, asOf, loading, error } = useHR();
   const [budgetYear, setBudgetYear] = useState(null);
+  const [convert, setConvert] = useState(null);
   const name = (e) => <Link href={`/search?id=${e.id}`}>{e.name}</Link>;
 
   const a = useMemo(() => ({
@@ -84,6 +86,23 @@ export default function Alerts() {
           {a.missingBasis.slice(0, 12).map((e, i) => <span key={e.id}>{i ? ', ' : ''}<Link href={`/encode?id=${e.id}`}>{e.name}</Link></span>)}{a.missingBasis.length > 12 ? ` and ${a.missingBasis.length - 12} more (see Data Check)` : ''}.
         </div>
       )}
+      {a.tempAll.length > 0 && (
+        <div className="card">
+          <h2>Temporary appointees ({a.tempAll.length})</h2>
+          <p className="small muted">When a temporary appointee obtains the required eligibility (e.g. a skills eligibility), click <b>Convert to permanent</b>. The employee keeps the same item; the change of status is recorded in the service record.</p>
+          <div className="tablewrap"><table>
+            <thead><tr><th>Employee</th><th>Position</th><th>Temporary appointment</th><th>Ends on</th><th>Status</th><th></th></tr></thead>
+            <tbody>{a.tempAll.map((x) => (
+              <tr key={x.emp.id}>
+                <td>{name(x.emp)}</td><td>{x.emp.position}</td><td className="nowrap">{hr.fmtDate(x.start) || '—'}</td><td className="nowrap">{hr.fmtDate(x.expiry) || '—'}</td>
+                <td><span className={'pill ' + (x.order === 1 ? 'bad' : x.order <= 3 ? 'warn' : 'ok')}>{x.state}</span></td>
+                <td><button className="sm primary" onClick={() => setConvert(x.emp)}>Convert to permanent…</button></td>
+              </tr>
+            ))}</tbody>
+          </table></div>
+        </div>
+      )}
+      {convert && <ConvertTemporary emp={convert} onClose={() => setConvert(null)} />}
       <BudgetSection year={year} setYear={setBudgetYear} asOf={asOf} budget={budget} name={name} />
       <div className="grid g2">
         {sections.map(([title, note, head, rows, empty]) => (

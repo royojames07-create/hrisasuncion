@@ -103,6 +103,7 @@ export default function Dashboard() {
         [Wallet, `Step increments & loyalty awards for the CY ${Number(asOf.slice(0, 4)) + 1} budget`, hr.budgetStepIncrements(employees, Number(asOf.slice(0, 4)) + 1).length + hr.budgetLoyaltyAwards(employees, Number(asOf.slice(0, 4)) + 1).length, '/alerts'],
         [Hourglass, 'Retirement (next 12 months, or already 65)', hr.retirements(employees, asOf).length, '/alerts'],
         [Gift, 'Pre-Retirement Program (age 60+)', hr.preRetirement(employees, asOf).length, '/alerts'],
+        ...(() => { const r = hr.contractRenewals(employees, asOf); return r.active ? [[CalendarClock, `JO/COS & Honorarium contracts to prepare (end ${hr.fmtDate(r.current.end)})`, r.people.length, '/alerts']] : []; })(),
         [CalendarClock, 'Contracts ending (next 30 days)', hr.contractsEnding(employees, asOf).length, '/alerts'],
         [Cake, 'Birthdays this month', hr.birthdaysThisMonth(employees, asOf).length, '/alerts'],
         [ShieldCheck, 'Records needing attention', hr.dataChecks(employees, matched).rows.length, '/checks'],

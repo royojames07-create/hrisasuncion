@@ -37,6 +37,7 @@ export default function Alerts() {
     loyalty: hr.loyaltyAwards(employees, asOf),
     retire: hr.retirements(employees, asOf),
     contracts: hr.contractsEnding(employees, asOf),
+    renew: hr.contractRenewals(employees, asOf),
     bday: hr.birthdaysThisMonth(employees, asOf),
     pre: hr.preRetirement(employees, asOf),
     temp: hr.temporaryAlerts(employees, asOf),
@@ -62,7 +63,7 @@ export default function Alerts() {
       ['Employee', 'Office', 'Date of employment', 'Milestone'], a.loyalty.map((x) => [x.emp, x.emp.office, hr.fmtDate(x.emp.doe), x.milestone]), 'None in the next 12 months'],
     ['Retirement (next 12 months)', 'Active Regular/Permanent and Coterminous employees turning 60 (optional) or 65 (compulsory), or already 65 and above.',
       ['Employee', 'Office', 'Birthdate', 'Event'], a.retire.map((x) => [x.emp, x.emp.office, hr.fmtDate(x.emp.birthdate), x.event]), 'None in the next 12 months'],
-    ['Contracts ending (next 30 days)', 'Based on the Contract End date encoded for JO/COS and Casual personnel.',
+    ['Contracts ending (next 30 days)', 'Casual and other personnel, from the Contract End date encoded. JO/COS and Honorarium contracts are under Contract renewals above.',
       ['Employee', 'Office', 'Employment status', 'Contract end'], a.contracts.map((x) => [x.emp, x.emp.office, x.emp.employmentStatus, hr.fmtDate(x.due)]), 'None in the next 30 days'],
     ['Birthdays this month', null,
       ['Employee', 'Office', 'Birthday', 'Turning'], a.bday.map((x) => [x.emp, x.emp.office, hr.shortMonthDay(x.emp.birthdate), `${x.turning} years old`]), 'No birthdays this month'],
@@ -86,6 +87,7 @@ export default function Alerts() {
           {a.missingBasis.slice(0, 12).map((e, i) => <span key={e.id}>{i ? ', ' : ''}<Link href={`/encode?id=${e.id}`}>{e.name}</Link></span>)}{a.missingBasis.length > 12 ? ` and ${a.missingBasis.length - 12} more (see Data Check)` : ''}.
         </div>
       )}
+      <ContractRenewals r={a.renew} name={name} />
       {a.tempAll.length > 0 && (
         <div className="card">
           <h2>Temporary appointees ({a.tempAll.length})</h2>
@@ -168,6 +170,44 @@ function BudgetSection({ year, setYear, asOf, budget, name }) {
           </table>
         </div>
       </div>
+    </div>
+  );
+}
+
+// JO/COS and Honorarium: contracts end June 30, September 30 and December 31; contracts for renewal are made
+// starting 1 month before the end of the period.
+function ContractRenewals({ r, name }) {
+  const [office, setOffice] = useState('');
+  const period = (p) => `${hr.fmtDate(p.start)} – ${hr.fmtDate(p.end)}`;
+  const offices = [...new Set(r.people.map((e) => e.office || '(no office)'))];
+  const list = r.people.filter((e) => !office || (e.office || '(no office)') === office);
+  async function download() {
+    await downloadXlsx(`Contract renewals ${r.next.start} to ${r.next.end}.xlsx`, [{ name: 'Renewals', rows: [
+      [`JO/COS and Honorarium contracts for ${period(r.next)}`], [],
+      ['Name', 'Employment Status', 'Position', 'Office', 'Rate', 'Current contract ends', 'New contract period', 'Renew? (Y/N)'],
+      ...list.map((e) => [e.name, e.employmentStatus, e.position || '', e.office || '', e.employmentStatus === 'HONORARIUM' ? (e.monthlyRate ? `${hr.money(e.monthlyRate)}/month` : '') : (e.dailyRate ? `${hr.money(e.dailyRate)}/day` : ''), hr.fmtDate(r.current.end), period(r.next), '']),
+    ] }]);
+  }
+  return (
+    <div className="card" style={r.active ? { borderLeft: '4px solid var(--warn)' } : undefined}>
+      <h2>Contract renewals: JO/COS and Honorarium</h2>
+      <p className="small muted" style={{ marginTop: 0 }}>Contract periods: January–June (ends June 30), July–September (ends September 30), October–December (ends December 31). The contracts of those to be renewed are prepared starting 1 month before the period ends.</p>
+      {r.active ? (
+        <div className="note warn"><b>Prepare the contracts now.</b> The current contracts end on <b>{hr.fmtDate(r.current.end)}</b> ({r.daysLeft} day{r.daysLeft === 1 ? '' : 's'} left). {r.people.length} JO/COS and Honorarium worker(s) need a contract for <b>{period(r.next)}</b> if they will be renewed.</div>
+      ) : (
+        <div className="note">Current contracts: {period(r.current)}. The reminder to prepare the contracts for {period(r.next)} starts on <b>{hr.fmtDate(r.remindFrom)}</b>. {r.people.length} JO/COS and Honorarium worker(s) on record.</div>
+      )}
+      <div className="row" style={{ margin: '8px 0' }}>
+        <select value={office} onChange={(e) => setOffice(e.target.value)} style={{ width: 240 }}><option value="">All offices ({r.people.length})</option>{offices.map((o) => <option key={o} value={o}>{o} ({r.people.filter((e) => (e.office || '(no office)') === o).length})</option>)}</select>
+        <button className="sm" onClick={download}>Download the list for the contracts (.xlsx)</button>
+      </div>
+      <details open={r.active}>
+        <summary className="small">Show the {list.length} worker(s)</summary>
+        <div className="tablewrap" style={{ maxHeight: 420, marginTop: 6 }}><table>
+          <thead><tr><th>Employee</th><th>Status</th><th>Position</th><th>Office</th><th>Rate</th></tr></thead>
+          <tbody>{list.map((e) => <tr key={e.id}><td>{name(e)}</td><td className="small">{e.employmentStatus}</td><td>{e.position}</td><td>{e.office}</td><td className="nowrap small">{e.employmentStatus === 'HONORARIUM' ? (e.monthlyRate ? `${hr.money(e.monthlyRate)}/month` : '—') : (e.dailyRate ? `${hr.money(e.dailyRate)}/day` : '—')}</td></tr>)}</tbody>
+        </table></div>
+      </details>
     </div>
   );
 }

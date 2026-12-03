@@ -89,7 +89,7 @@ export default function Alerts() {
       {a.tempAll.length > 0 && (
         <div className="card">
           <h2>Temporary appointees ({a.tempAll.length})</h2>
-          <p className="small muted">When a temporary appointee obtains the required eligibility (e.g. a skills eligibility), click <b>Convert to permanent</b>. The employee keeps the same item; the change of status is recorded in the service record.</p>
+          <p className="small muted">When a temporary appointee obtains the required eligibility (e.g. a skills eligibility), click <b>Convert to permanent</b>. The employee keeps the same item and the same date of appointment; only the status becomes Permanent.</p>
           <div className="tablewrap"><table>
             <thead><tr><th>Employee</th><th>Position</th><th>Temporary appointment</th><th>Ends on</th><th>Status</th><th></th></tr></thead>
             <tbody>{a.tempAll.map((x) => (

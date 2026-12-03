@@ -26,7 +26,7 @@ const ALIASES = [
   ['cscLast', /^(last name|surname|family name)$/], ['cscFirst', /^(first name|given name)$/], ['cscMiddle', /^middle name$/],
   ['birthdate', /^(birth ?date|birthday|date of birth)$/], ['sex', /^(sex|gender)$/], ['position', /^(position|designation title|position title)$/],
   ['office', /^(office|department|office assignment)$/], ['contact', /^(mobile|cellphone|cp|contact)( no| number)?$/], ['email', /^e ?mail( address)?$/],
-  ['tin', /^tin( no)?$/], ['gsis', /^gsis( bp)?( no)?$/], ['philhealth', /^philhealth( no)?$/], ['pagibig', /^pag ?ibig( mid)?( no)?$/],
+  ['tin', /^tin( no| number)?$/], ['gsis', /^gsis( bp| id)?( no| number)?$/], ['philhealth', /^(phil ?health|phic)( id| identification)?( no| number| pin)?$|^pin$/], ['pagibig', /^(pag ?ibig|hdmf)( mid| id)?( no| number)?$/],
   ['sss', /^sss( no)?$/], ['address', /^(address|residential address|home address)$/], ['civilStatus', /^civil status$/],
   ['doe', /^date (of )?(employment|hired)$/], ['doePerm', /^date of original appointment$/], ['lastPromotion', /^date of last promotion/],
   ['dailyRate', /^daily (rate|wage)$/], ['monthlyRate', /^monthly rate$/], ['itemNo', /^item( no| number)?$/], ['step', /^step$/], ['sg', /^sg$/],
@@ -38,6 +38,7 @@ function guess(head) {
   if (!h) return '';
   for (const [k, re] of ALIASES) if (re.test(s)) return k;
   for (const [k, test] of EMP_HEADERS) if (test(h)) return k;
+  if (/(^| )(name|names|employee|member|personnel)$/.test(s) && !/(first|last|middle|maiden|mother|father|spouse|emergency|office|position|agency|school)/.test(s)) return 'name'; // e.g. MEMBER NAME, NAME OF PERSONNEL
   const byLabel = EMPLOYEE_FIELDS.find(([, l]) => strip(l) === s);
   return byLabel ? byLabel[0] : '';
 }
@@ -47,19 +48,40 @@ function value(k, v) {
   if (DATE_FIELDS.includes(k)) return hr.toISO(typeof v === 'string' ? v.trim() : v) || '';
   if (k === 'sex') return /^m/i.test(String(v)) ? 'Male' : /^f/i.test(String(v)) ? 'Female' : String(v).trim();
   if (MONEY.has(k)) { const t = String(v).replace(/[₱,\s]/g, ''); return /^\d+(\.\d+)?$/.test(t) ? String(Number(t)) : String(v).trim(); }
+  // 12-digit PhilHealth / Pag-IBIG numbers kept as numbers in Excel lose their leading zero
+  if (['philhealth', 'pagibig'].includes(k) && /^\d{11}$/.test(String(v).trim())) return `0${String(v).trim()}`;
   if (typeof v === 'number') return String(v);
   return String(v).replace(/\s+/g, ' ').trim();
 }
 
+// Name words, ignoring order, punctuation, initials and suffixes ("JUAN DELA CRUZ SANTOS" ~ "SANTOS, JUAN D.")
+const words = (n) => hr.nameKey(n).split(' ').filter(Boolean);
+const near = (a, b) => a === b || (a.length > 4 && b.length > 4 && hr.levenshtein(a, b) <= 1);
+function overlap(fileName, emp) {
+  const f = words(fileName), e = words(emp.name);
+  if (!f.length || !e.length) return 0;
+  const surname = words(String(emp.name).split(',')[0]);
+  if (!surname.every((t) => f.some((x) => near(x, t)))) return 0; // the surname must be there
+  const hit = e.filter((t) => f.some((x) => near(x, t))).length;
+  return hit / e.length >= 0.99 ? 0.9 : hit >= 2 && hit / e.length >= 0.66 ? 0.75 : 0;
+}
+
+// Exact or close names are matched; otherwise the closest name is taken (the review shows it as "closest name — check")
 function findEmployee(r, employees) {
   if (r._id) { const e = employees.find((x) => x.id === r._id); if (e) return { emp: e, ok: true, score: 1 }; }
-  const name = r.name || (r.cscLast ? `${r.cscLast}, ${r.cscFirst || ''}${r.cscMiddle ? ` ${r.cscMiddle.charAt(0)}.` : ''}` : '');
+  const name = r.name || (r.cscLast ? `${r.cscLast}, ${r.cscFirst || ''} ${r.cscMiddle || ''}` : '');
   if (!name) return { emp: null, ok: false, score: 0 };
   const pool = r.birthdate ? employees.filter((e) => e.birthdate === r.birthdate) : [];
   const a = hr.bestMatch(name, pool), b = hr.bestMatch(name, employees);
-  const m = a.emp && a.score >= 0.84 ? a : b;
-  const sameBirth = m.emp && r.birthdate && m.emp.birthdate === r.birthdate;
-  return { emp: m.emp || null, score: m.score || 0, ok: !!(m.emp && (m.score >= 0.97 || (m.score >= 0.84 && (sameBirth || !r.birthdate || !m.emp.birthdate)))) };
+  let m = a.emp && a.score >= 0.84 ? a : b;
+  if (m.score < 0.9) {
+    let best = null, bs = 0;
+    for (const e of employees) { const s = overlap(name, e) + (r.birthdate && e.birthdate === r.birthdate ? 0.05 : 0) + (hr.isActive(e) ? 0.01 : 0); if (s > bs) { bs = s; best = e; } }
+    if (best && bs > m.score) m = { emp: best, score: Math.min(bs, 0.96) };
+  }
+  if (!m.emp || m.score < 0.6) return { emp: m.emp || null, score: m.score || 0, ok: false };
+  if (r.birthdate && m.emp.birthdate && m.emp.birthdate !== r.birthdate && m.score < 0.97) return { emp: m.emp, score: m.score, ok: false, birthDiffers: true };
+  return { emp: m.emp, score: m.score, ok: true, closest: m.score < 0.97 };
 }
 
 export default function ExcelUpdate() {
@@ -91,7 +113,8 @@ export default function ExcelUpdate() {
       const XLSX = await import('xlsx');
       const wb = /\.(csv|txt)$/i.test(f.name) ? XLSX.read(await f.text(), { type: 'string' }) : XLSX.read(await f.arrayBuffer(), { type: 'array' });
       const sheets = Object.fromEntries(wb.SheetNames.map((n) => [n, XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: '' })]));
-      const d = { name: f.name, sheets };
+      const texts = Object.fromEntries(wb.SheetNames.map((n) => [n, XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: false, defval: '' })]));
+      const d = { name: f.name, sheets, texts };
       const first = wb.SheetNames.reduce((a, n) => (sheets[n].slice(0, 20).flat().filter((c) => guess(c)).length > sheets[a].slice(0, 20).flat().filter((c) => guess(c)).length ? n : a), wb.SheetNames[0]);
       setFile(d); pickSheet(d, first);
     } catch (e) { toast('Could not read the file: ' + e.message, true); }
@@ -99,6 +122,7 @@ export default function ExcelUpdate() {
   }
 
   const grid = file ? file.sheets[sheet] || [] : [];
+  const tgrid = file ? (file.texts && file.texts[sheet]) || grid : [];
   const heads = grid[headRow] || [];
   const hasKey = Object.values(map).some((k) => ['_id', 'name', 'cscLast'].includes(k));
 
@@ -107,7 +131,7 @@ export default function ExcelUpdate() {
     const out = [];
     for (let i = headRow + 1; i < grid.length; i++) {
       const r = { key: `${sheet}:${i}`, line: i + 1 };
-      for (const [c, k] of Object.entries(map)) if (k) r[k] = k === '_id' ? String(grid[i][c] ?? '').trim() : value(k, grid[i][c]);
+      for (const [c, k] of Object.entries(map)) if (k) r[k] = k === '_id' ? String(grid[i][c] ?? '').trim() : value(k, DIGITS.has(k) ? (tgrid[i] || [])[c] : grid[i][c]);
       if (!r._id && !r.name && !r.cscLast) continue;
       const m = findEmployee(r, employees);
       const id = who[r.key] !== undefined ? who[r.key] : m.ok ? m.emp.id : '';
@@ -123,10 +147,15 @@ export default function ExcelUpdate() {
         }
         if (r.employmentStatus && norm(r.employmentStatus) !== norm(emp.employmentStatus)) notes.push(`The file says ${r.employmentStatus}; the record says ${emp.employmentStatus || 'nothing'}. Change the employment status in Encoding so the date of appointment is recorded.`);
       }
-      out.push({ ...r, guess: !m.ok && m.emp ? m : null, emp, changes, notes });
+      out.push({ ...r, guess: !m.ok && m.emp ? m : null, closest: who[r.key] === undefined && m.ok && m.closest, score: m.score, emp, changes, notes });
     }
+    // one employee cannot take two rows by closest name: the closer row keeps them
+    const claim = new Map();
+    for (const r of out) if (r.emp && !r.closest) claim.set(r.emp.id, { score: 2 });
+    for (const r of out) if (r.emp && r.closest) { const c = claim.get(r.emp.id); if (!c || r.score > c.score) claim.set(r.emp.id, r); }
+    for (const r of out) if (r.emp && r.closest && claim.get(r.emp.id) !== r) { r.guess = { emp: r.emp, score: r.score }; r.emp = null; r.closest = false; r.changes = []; r.notes = []; }
     return out;
-  }, [file, sheet, headRow, map, who, employees, grid, hasKey]);
+  }, [file, sheet, headRow, map, who, employees, grid, tgrid, hasKey]);
 
   const shown = rows.filter((r) => !(hideSame && r.emp && !r.changes.length && !r.notes.length));
   const picked = (r) => r.changes.filter((x) => pick[r.key]?.[x.k]);
@@ -204,7 +233,9 @@ export default function ExcelUpdate() {
                       <td><b>{r.name || [r.cscLast, r.cscFirst].filter(Boolean).join(', ') || r._id}</b><div className="small muted">row {r.line}{r.birthdate ? ` · born ${hr.fmtDate(r.birthdate)}` : ''}</div></td>
                       <td>
                         <EmpPicker employees={employees} value={r.emp ? r.emp.id : ''} onPick={(e) => setWho({ ...who, [r.key]: e.id })} />
-                        {!r.emp && <div className="small" style={{ color: 'var(--bad)' }}>Not matched{r.guess ? ` — closest: ${r.guess.emp.name} (${Math.round(r.guess.score * 100)}%)` : ''}. Pick the employee, or leave it to skip.</div>}
+                        {r.closest && <div className="small" style={{ color: 'var(--warn)' }}>Closest name ({Math.round(r.score * 100)}%) — check that it is the same person.</div>}
+                        {!r.emp && <div className="small" style={{ color: 'var(--bad)' }}>Not matched{r.guess ? ` — closest: ${r.guess.emp.name} (${Math.round(r.guess.score * 100)}%)${r.guess.birthDiffers ? ', but the birthdate differs' : ''}` : ''}. Pick the employee, or leave it to skip.</div>}
+                        {r.guess && !r.emp && <button className="link sm" onClick={() => setWho({ ...who, [r.key]: r.guess.emp.id })}>Use {r.guess.emp.name}</button>}
                         {r.emp && who[r.key] !== undefined && <button className="link sm" onClick={() => setWho({ ...who, [r.key]: '' })}>Skip this row</button>}
                       </td>
                       <td className="small">

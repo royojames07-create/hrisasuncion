@@ -7,9 +7,17 @@ import ConvertTemporary from '@/components/ConvertTemporary';
 import { downloadXlsx } from '@/lib/importer';
 import * as hr from '@/lib/hr';
 
+// Colour of each alert card: [band and marker, title text] (title colours are dark enough to read on white)
+const TONES = {
+  casual: ['#14a3a3', '#0b6b6b'], jocos: ['#257de0', '#1a5fb0'], temp: ['#6a4ce2', '#5537c4'], step: ['#00b894', '#007a62'],
+  loyalty: ['#f2a600', '#8a5d00'], retire: ['#ec4647', '#c22a2b'], bday: ['#ee7fac', '#b8336f'], pre: ['#f47230', '#b8480f'], budget: ['#008a17', '#006b12'],
+};
+const tone = (k) => ({ '--tone': TONES[k][0], '--tone-ink': TONES[k][1] });
+const toneOf = (title) => (/^Temporary/.test(title) ? 'temp' : /^Step/.test(title) ? 'step' : /^Loyalty/.test(title) ? 'loyalty' : /^Retirement/.test(title) ? 'retire' : /^Birthdays/.test(title) ? 'bday' : /^Pre-Retirement/.test(title) ? 'pre' : 'jocos');
+
 function Section({ title, note, head, rows, empty }) {
   return (
-    <div className="card">
+    <div className="card tone" style={tone(toneOf(title))}>
       <div className="cardhead"><h2 style={{ margin: 0 }}>{title} <span className="pill brand">{rows.length}</span></h2></div>
       {note && <p className="small muted">{note}</p>}
       <div className="tablewrap" style={{ maxHeight: 420 }}>
@@ -88,7 +96,7 @@ export default function Alerts() {
       <ContractRenewals r={a.renewCasual} name={name} />
       <ContractRenewals r={a.renew} name={name} />
       {a.tempAll.length > 0 && (
-        <div className="card">
+        <div className="card tone" style={tone('temp')}>
           <h2>Temporary appointees ({a.tempAll.length})</h2>
           <p className="small muted">When a temporary appointee obtains the required eligibility (e.g. a skills eligibility), click <b>Convert to permanent</b>. The employee keeps the same item and the same date of appointment; only the status becomes Permanent.</p>
           <div className="tablewrap"><table>
@@ -132,7 +140,7 @@ function BudgetSection({ year, setYear, asOf, budget, name }) {
     ]);
   }
   return (
-    <div className="card">
+    <div className="card tone" style={tone('budget')}>
       <div className="cardhead">
         <h2 style={{ margin: 0 }}>Budget preparation: step increments and loyalty awards for CY {year}</h2>
         <div className="row">
@@ -191,7 +199,7 @@ function ContractRenewals({ r, name }) {
     ] }]);
   }
   return (
-    <div className="card" style={r.active ? { borderLeft: '4px solid var(--warn)' } : undefined}>
+    <div className="card tone" style={tone(casual ? 'casual' : 'jocos')}>
       <h2>{casual ? 'Appointment renewals: Casual' : 'Contract renewals: JO/COS and Honorarium'}</h2>
       <p className="small muted" style={{ marginTop: 0 }}>{casual ? 'Periods: January–June (ends June 30) and July–December (ends December 31). The appointments of those to be renewed are prepared starting 1 month before the period ends.' : 'Contract periods: January–June (ends June 30), July–September (ends September 30), October–December (ends December 31). The contracts of those to be renewed are prepared starting 1 month before the period ends.'}</p>
       {r.active ? (

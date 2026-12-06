@@ -34,7 +34,7 @@ function categories(rows, key) {
 export default function Reports() {
   const { employees, settings, asOf, loading, error } = useHR();
   const [f, setF] = useState(DEFAULT_FILTERS);
-  const [o, setO] = useState({ type: 'Summary (number of employees)', title: '', orientation: 'Portrait', countBy: 'sex', breakBy: 'employmentStatus', sortBy: 'name', perOffice: 'Yes', cols: ['name', 'position', 'employmentStatus'] });
+  const [o, setO] = useState({ type: 'Summary (number of employees)', title: '', orientation: 'Portrait', paper: 'a4', countBy: 'sex', breakBy: 'employmentStatus', sortBy: 'name', perOffice: 'Yes', cols: ['name', 'position', 'employmentStatus'] });
   const [sig, setSig] = useState(null);
   useEffect(() => {
     if (!loading && !sig) setSig({ preparedBy: settings.preparedBy, preparedByPosition: settings.preparedByPosition, certifiedBy: settings.certifiedBy, certifiedByPosition: settings.certifiedByPosition, notedBy: settings.notedBy, notedByPosition: settings.notedByPosition });
@@ -116,6 +116,7 @@ export default function Reports() {
             <label className="f"><span>Report type</span><select value={o.type} onChange={set('type')}><option>Summary (number of employees)</option><option>List of employees</option></select></label>
             <label className="f"><span>Report title (blank = automatic)</span><input value={o.title} onChange={set('title')} placeholder={autoTitle} /></label>
             <label className="f"><span>Page orientation</span><select value={o.orientation} onChange={set('orientation')}><option>Portrait</option><option>Landscape</option></select></label>
+            <label className="f"><span>Paper size</span><select value={o.paper} onChange={set('paper')}><option value="a4">A4 (8.27 × 11.69 in)</option><option value="folio">8.5 × 13 in (long bond)</option></select></label>
           </div>
           <h2>2. Who to include</h2>
           <Filters value={f} onChange={setF} settings={settings} showText={false} />
@@ -154,9 +155,10 @@ export default function Reports() {
         <h3>Preview</h3>
       </div>
 
-      <LetterheadPage landscape={o.orientation === 'Landscape'}>
+      <LetterheadPage landscape={o.orientation === 'Landscape'} paper={o.paper}>
+        <div className="rep-doc">
         <div className="title" style={{ marginBottom: 6 }}>{title}</div>
-        <div style={{ textAlign: 'center', fontSize: 12, fontFamily: 'Arial, sans-serif', marginBottom: 14 }}>
+        <div style={{ textAlign: 'center', marginBottom: 14 }}>
           {describeFilters(f, settings)}<br />As of {hr.longDate(asOf)}   |   Total employees covered: {rows.length}
         </div>
         {isSummary ? (
@@ -167,7 +169,7 @@ export default function Reports() {
           </table>
         ) : list.map((g) => (
           <div key={g.office || 'all'} style={{ marginBottom: 18, breakInside: 'avoid-page' }}>
-            {g.office && <div style={{ fontWeight: 700, fontFamily: 'Arial, sans-serif', fontSize: 13, margin: '10px 0 4px' }}>{g.office} ({g.rows.length})</div>}
+            {g.office && <div style={{ fontWeight: 700, margin: '10px 0 4px' }}>{g.office} ({g.rows.length})</div>}
             <table>
               <thead><tr><th>No.</th>{cols.map((k) => <th key={k}>{colLabel(k)}</th>)}</tr></thead>
               <tbody>{g.rows.map((e, i) => <tr key={e.id}><td>{i + 1}</td>{cols.map((k) => <td key={k}>{cell(e, k)}</td>)}</tr>)}</tbody>
@@ -175,6 +177,7 @@ export default function Reports() {
           </div>
         ))}
         <Signatures list={sigs} />
+        </div>
       </LetterheadPage>
     </>
   );

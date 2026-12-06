@@ -418,3 +418,7 @@ details.more > summary { cursor: pointer; color: var(--brand); font-weight: 600;
 .coec { font-size: 12pt; line-height: 1.4; }
 .coec-title { font-size: 14pt; }
 .lh-body .coec-table { font-size: 10pt; }
+.lh-paper.folio.landscape { width: 13in; min-height: 8.5in; }
+/* Report Builder: Verdana 12 pt */
+.rep-doc, .rep-doc .title, .rep-doc table, .rep-doc th, .rep-doc td, .rep-doc .sigs, .rep-doc .sigs * { font-family: Verdana, Geneva, 'DejaVu Sans', sans-serif !important; font-size: 12pt; }
+.rep-doc .title { font-size: 14pt; }

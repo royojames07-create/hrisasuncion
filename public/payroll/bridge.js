@@ -38,10 +38,11 @@
   // ---- offices: HRIS list + payroll extras ----
   function departments(stored) {
     var ext = {}; ((stored && stored.list) || []).forEach(function (d) { ext[d.code] = d; });
-    var offices = (HRIS.settings && HRIS.settings.offices) || [];
+    var hidden = (stored && stored.hidden) || []; // offices deleted from the payroll
+    var offices = ((HRIS.settings && HRIS.settings.offices) || []).filter(function (o) { return hidden.indexOf(o.code) < 0; });
     var list = offices.map(function (o, i) { var x = ext[o.code] || {}; delete ext[o.code]; return Object.assign({ order: i + 1 }, x, { code: o.code, name: x.name || o.name }); });
-    Object.keys(ext).forEach(function (k) { list.push(ext[k]); });
-    return { list: list };
+    Object.keys(ext).forEach(function (k) { if (hidden.indexOf(k) < 0) list.push(ext[k]); });
+    return { list: list, hidden: hidden };
   }
   // ---- employees: HRIS salaried employees + payroll extras ----
   function employee(e, x) {

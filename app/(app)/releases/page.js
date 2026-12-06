@@ -2,7 +2,8 @@
 // Released documents: every certificate and service record printed or downloaded, with its control number.
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { PageHead, Loading } from '@/components/ui';
+import { PageHead, Loading, toast } from '@/components/ui';
+import { useRole } from '@/components/Shell';
 import { downloadXlsx } from '@/lib/importer';
 import * as hr from '@/lib/hr';
 
@@ -10,6 +11,7 @@ const when = (iso) => (iso ? new Date(iso).toLocaleString('en-PH', { timeZone: '
 const dayOf = (iso) => (iso ? new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' }) : '');
 
 export default function Releases() {
+  const isAdmin = useRole() === 'admin';
   const [rows, setRows] = useState(null);
   const [err, setErr] = useState('');
   const [q, setQ] = useState('');
@@ -20,6 +22,15 @@ export default function Releases() {
   const types = useMemo(() => [...new Set((rows || []).map((r) => r.type))].sort(), [rows]);
   const shown = (rows || []).filter((r) => (!type || r.type === type) && (!from || dayOf(r.releasedAt) >= from) && (!to || dayOf(r.releasedAt) <= to)
     && (!q || `${r.controlNo} ${r.employee} ${r.orNo} ${r.releasedBy}`.toUpperCase().includes(q.toUpperCase())));
+  async function remove(r) {
+    const reason = prompt(`Delete the log of ${r.controlNo} (${r.type}, ${r.employee})?\n\nType the reason (e.g. released by mistake):`, 'Released by mistake');
+    if (reason === null) return;
+    const res = await fetch(`/api/releases?id=${encodeURIComponent(r.controlNo)}&reason=${encodeURIComponent(reason)}`, { method: 'DELETE' });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) { toast(d.error || 'Could not delete.', true); return; }
+    setRows((list) => list.filter((x) => x.controlNo !== r.controlNo));
+    toast(`${r.controlNo} deleted from the log. The deletion is recorded in the Change Log.`);
+  }
   if (!rows) return <Loading error={err} />;
   const download = () => downloadXlsx(`Released documents ${hr.todayISO()}.xlsx`, [{ name: 'Released', rows: [
     ['Control No.', 'Document', 'Employee', 'O.R. No.', 'O.R. date', 'Date issued', 'Released (date and time)', 'Released by', 'Format', 'Purpose'],
@@ -37,15 +48,16 @@ export default function Releases() {
           <span className="muted small">{shown.length} of {rows.length}</span>
         </div>
         <div className="tablewrap" style={{ maxHeight: 640 }}><table>
-          <thead><tr><th>Control No.</th><th>Document</th><th>Employee</th><th>O.R. No.</th><th>Date issued</th><th>Released</th><th>Released by</th><th>Format</th></tr></thead>
+          <thead><tr><th>Control No.</th><th>Document</th><th>Employee</th><th>O.R. No.</th><th>Date issued</th><th>Released</th><th>Released by</th><th>Format</th>{isAdmin && <th></th>}</tr></thead>
           <tbody>
-            {shown.length === 0 && <tr><td colSpan={8} className="muted">No released documents{rows.length ? ' match' : ' yet'}.</td></tr>}
+            {shown.length === 0 && <tr><td colSpan={9} className="muted">No released documents{rows.length ? ' match' : ' yet'}.</td></tr>}
             {shown.map((r) => (
               <tr key={r.controlNo}>
                 <td className="nowrap"><b>{r.controlNo}</b></td><td>{r.type}{r.purpose ? <div className="small muted">{r.purpose}</div> : null}</td>
                 <td>{r.employeeId ? <Link href={`/search?id=${r.employeeId}`}>{r.employee}</Link> : r.employee}</td>
                 <td>{r.orNo || '—'}{r.orDate ? <div className="small muted">{hr.fmtDate(r.orDate)}</div> : null}</td>
                 <td className="nowrap">{hr.fmtDate(r.issuedOn)}</td><td className="nowrap">{when(r.releasedAt)}</td><td>{r.releasedBy}</td><td className="small">{r.format}</td>
+                {isAdmin && <td><button className="sm danger" onClick={() => remove(r)} title="Delete this log entry">Delete</button></td>}
               </tr>
             ))}
           </tbody>

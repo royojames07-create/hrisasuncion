@@ -50,6 +50,8 @@ const NAV = [
 
 const UserContext = createContext('HRMO staff');
 export const useUser = () => useContext(UserContext);
+const RoleContext = createContext('records');
+export const useRole = () => useContext(RoleContext);
 
 function initials(name) {
   return String(name).split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || 'HR';
@@ -111,7 +113,7 @@ export default function Shell({ user, role = 'records', account = '', children }
           <button className="signout" onClick={logout} title="Sign out"><span className="nav-ico"><LogOut size={18} strokeWidth={1.8} /></span><span className="nav-label">Sign Out</span></button>
         </div>
       </nav>
-      <main className="main"><UserContext.Provider value={user}>{children}</UserContext.Provider></main>
+      <main className="main"><UserContext.Provider value={user}><RoleContext.Provider value={role}>{children}</RoleContext.Provider></UserContext.Provider></main>
       {pwOpen && <ChangePassword onClose={() => setPwOpen(false)} />}
       <Toaster />
     </div>

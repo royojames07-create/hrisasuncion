@@ -23,6 +23,8 @@ export async function POST(req) {
   const prefix = `HRMO-${year}-`;
   const ids = await store.listIds('releases');
   let n = ids.filter((id) => id.startsWith(prefix)).map((id) => parseInt(id.slice(prefix.length), 10) || 0).reduce((a, x) => Math.max(a, x), 0);
+  const seq = (await store.get('releaseseq', year)) || {}; // numbers of deleted logs are never given again
+  n = Math.max(n, +seq.last || 0);
   let controlNo = '';
   for (let tries = 0; tries < 5; tries++) { // another release saved at the same moment takes the number: use the next one
     n++; controlNo = prefix + String(n).padStart(5, '0');
@@ -35,6 +37,23 @@ export async function POST(req) {
     releasedAt: new Date().toISOString(), releasedBy: s.name,
   };
   await store.put('releases', controlNo, rec);
+  await store.put('releaseseq', year, { last: n });
   await log('Released', 'Released documents', `${rec.type} – ${rec.employee}`, '', `Control No. ${controlNo}${rec.orNo ? `, O.R. No. ${rec.orNo}` : ''}`);
   return NextResponse.json(rec);
+}
+
+// Administrators can delete a log entry of a document released by mistake (recorded in the Change Log)
+export async function DELETE(req) {
+  const s = await activeSession();
+  if (!s || s.role !== 'admin') return NextResponse.json({ error: 'Only an administrator can delete a release log.' }, { status: 403 });
+  const url = new URL(req.url);
+  const id = url.searchParams.get('id') || '';
+  const reason = (url.searchParams.get('reason') || '').slice(0, 200);
+  const r = await store.get('releases', id);
+  if (!r) return NextResponse.json({ error: 'No such release.' }, { status: 404 });
+  await store.remove('releases', id);
+  const [, year, num] = id.match(/^HRMO-(\d{4})-(\d+)$/) || [];
+  if (year) { const seq = (await store.get('releaseseq', year)) || {}; await store.put('releaseseq', year, { last: Math.max(+seq.last || 0, +num) }); } // never give this number again
+  await log('Deleted', 'Released documents', `${r.type} – ${r.employee}`, `Control No. ${id}${r.orNo ? `, O.R. No. ${r.orNo}` : ''}, released ${r.releasedAt} by ${r.releasedBy}`, `deleted${reason ? `: ${reason}` : ''}`);
+  return NextResponse.json({ ok: true });
 }

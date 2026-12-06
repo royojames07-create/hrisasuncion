@@ -241,3 +241,17 @@ export function CountTable({ title, rows, total, label = 'Category' }) {
     </div>
   );
 }
+
+// Released-document marks: control number (upper right) and O.R. number (lower left)
+export function ControlNo({ no }) {
+  return <div className="doc-control">Control No.: <b>{no || '(given when printed)'}</b></div>;
+}
+export function OrLine({ orNo, orDate }) {
+  return (
+    <div className="doc-or">
+      <div>O.R. No.: <span className="u">{orNo || '\u00a0'}</span></div>
+      <div>Date: <span className="u">{orDate ? longDateText(orDate) : '\u00a0'}</span></div>
+    </div>
+  );
+}
+const longDateText = (iso) => { const [y, m, d] = String(iso).split('-').map(Number); return y ? new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long', day: 'numeric', year: 'numeric' }) : ''; };

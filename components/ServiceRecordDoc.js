@@ -1,15 +1,16 @@
 'use client';
-import { LetterheadPage } from '@/components/ui';
+import { LetterheadPage, ControlNo, OrLine } from '@/components/ui';
 import { srDate, srName, sortRows } from '@/lib/servicerecord';
 import { longDate } from '@/lib/hr';
 
 // The Service Record as printed: HRMO letterhead + the layout of the HRMO template
-export default function ServiceRecordDoc({ emp, rows, date, sigName, sigPos }) {
+export default function ServiceRecordDoc({ emp, rows, date, sigName, sigPos, controlNo, orNo, orDate }) {
   const n = srName(emp);
   const lines = sortRows(rows);
   return (
     <LetterheadPage>
       <div className="sr-doc">
+        <ControlNo no={controlNo} />
         <div className="title" style={{ marginBottom: 0 }}>Service Record</div>
         <div className="sr-sub">(To be accomplished by the employer)</div>
 
@@ -66,6 +67,7 @@ export default function ServiceRecordDoc({ emp, rows, date, sigName, sigPos }) {
             <b>{sigName || ' '}</b><span>{sigPos}</span>
           </div>
         </div>
+        <OrLine orNo={orNo} orDate={orDate} />
       </div>
     </LetterheadPage>
   );

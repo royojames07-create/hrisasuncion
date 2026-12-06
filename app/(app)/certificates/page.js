@@ -2,11 +2,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useHR, useCollection } from '@/lib/client';
-import { PageHead, Loading, EmpPicker, LetterheadPage, attempt } from '@/components/ui';
+import { PageHead, Loading, EmpPicker, LetterheadPage, attempt, toast, ControlNo, OrLine } from '@/components/ui';
 import * as hr from '@/lib/hr';
 import ServiceRecordDoc from '@/components/ServiceRecordDoc';
 import { rowsFromRecord } from '@/lib/servicerecord';
 import { downloadServiceRecordXlsx } from '@/lib/srxlsx';
+import { useRelease } from '@/lib/releases';
 
 function fullName(e) {
   const s = hr.splitName(e.name);
@@ -30,7 +31,7 @@ export default function Certificates() {
   const router = useRouter();
   const id = params.get('id');
   const e = employees.find((x) => x.id === id);
-  const [o, setO] = useState({ kind: 'Certificate of Employment', purpose: 'whatever legal purpose it may serve', date: hr.todayISO(), salary: 'Yes', sigName: '', sigPos: '' });
+  const [o, setO] = useState({ kind: 'Certificate of Employment', purpose: 'whatever legal purpose it may serve', date: hr.todayISO(), salary: 'Yes', sigName: '', sigPos: '', orNo: '', orDate: '' });
   useEffect(() => { if (!loading) setO((x) => ({ ...x, sigName: x.sigName || settings.certSignatoryName, sigPos: x.sigPos || settings.certSignatoryPosition })); }, [loading, settings]);
   const set = (k) => (ev) => setO({ ...o, [k]: ev.target.value });
 
@@ -39,6 +40,15 @@ export default function Certificates() {
     const rows = (service.rows || []).filter((r) => r.employeeId === e.id);
     return rows.length ? rows : rowsFromRecord(e);
   }, [e, service.rows]);
+
+  // Every printed or downloaded document is recorded with the next control number; printing the same
+  // document again (same employee, type, date and O.R.) keeps its number.
+  const relKey = [o.kind, id, o.date, o.orNo, o.orDate, o.kind === 'Service Record' ? '' : o.purpose].join('|');
+  const { controlNo, release: rec } = useRelease(relKey);
+  const release = (format) => rec({ type: o.kind, employeeId: e.id, employee: e.name, orNo: o.orNo, orDate: o.orDate, issuedOn: o.date, purpose: o.kind === 'Service Record' ? '' : o.purpose, format, signatory: o.sigName });
+  async function printDoc() {
+    try { await release('Print / PDF'); setTimeout(() => window.print(), 250); } catch (err) { toast(err.message, true); }
+  }
 
   if (loading || error) return <Loading error={error} />;
 
@@ -58,12 +68,15 @@ export default function Certificates() {
             <label className="f" style={{ gridColumn: 'span 2' }}><span>Purpose (for the request)</span><input value={o.purpose} onChange={set('purpose')} /></label>
             <label className="f"><span>Include salary?</span><select value={o.salary} onChange={set('salary')}><option>Yes</option><option>No</option></select></label>
           </>}
+          <label className="f"><span>O.R. No.</span><input value={o.orNo} onChange={set('orNo')} placeholder="Official Receipt number" /></label>
+          <label className="f"><span>O.R. date</span><input type="date" value={o.orDate} onChange={set('orDate')} /></label>
           <label className="f"><span>Signatory (name)</span><input value={o.sigName} onChange={set('sigName')} /></label>
           <label className="f" style={{ gridColumn: 'span 2' }}><span>Signatory (position)</span><input value={o.sigPos} onChange={set('sigPos')} /></label>
         </div>
         <div className="row">
-          <button className="primary" disabled={!e} onClick={() => window.print()}>Print / Save as PDF</button>
-          {o.kind === 'Service Record' && e && <button onClick={() => attempt(() => downloadServiceRecordXlsx({ emp: e, rows: srRows, settings, date: o.date, sigName: o.sigName, sigPos: o.sigPos }), 'Service Record downloaded.')}>Download (.xlsx)</button>}
+          <button className="primary" disabled={!e} onClick={printDoc}>Print / Save as PDF</button>
+          {o.kind === 'Service Record' && e && <button onClick={() => attempt(async () => { const c = await release('Excel'); await downloadServiceRecordXlsx({ emp: e, rows: srRows, settings, date: o.date, sigName: o.sigName, sigPos: o.sigPos, controlNo: c, orNo: o.orNo, orDate: o.orDate }); return true; }, 'Service Record downloaded.')}>Download (.xlsx)</button>}
+          {e && <span className="small">{controlNo ? <>Released as <b>{controlNo}</b></> : <span className="muted">A control number is given when you print or download.</span>}</span>}
           {o.kind === 'Service Record' && e && <span className="small muted">{(service.rows || []).some((r) => r.employeeId === e.id) ? 'Using the lines on the Service History page (edit them there).' : 'No Service History rows yet; the current record is used (date of employment to present).'}</span>}
         </div>
       </div>
@@ -72,6 +85,7 @@ export default function Certificates() {
 
       {e && o.kind === 'Certificate of Employment' && (
         <LetterheadPage>
+          <ControlNo no={controlNo} />
           <div className="title">Certification</div>
           <p><b>TO WHOM IT MAY CONCERN:</b></p>
           <p style={{ textIndent: 40 }}>
@@ -85,10 +99,11 @@ export default function Certificates() {
             <div style={{ fontWeight: 700, textTransform: 'uppercase' }}>{o.sigName}</div>
             <div style={{ fontSize: 14 }}>{o.sigPos}</div>
           </div>
+          <OrLine orNo={o.orNo} orDate={o.orDate} />
         </LetterheadPage>
       )}
 
-      {e && o.kind === 'Service Record' && <ServiceRecordDoc emp={e} rows={srRows} date={o.date} sigName={o.sigName} sigPos={o.sigPos} />}
+      {e && o.kind === 'Service Record' && <ServiceRecordDoc emp={e} rows={srRows} date={o.date} sigName={o.sigName} sigPos={o.sigPos} controlNo={controlNo} orNo={o.orNo} orDate={o.orDate} />}
     </>
   );
 }

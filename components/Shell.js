@@ -5,7 +5,7 @@ import { useState, useEffect, createContext, useContext } from 'react';
 import {
   LayoutDashboard, Search, UserPlus, Users, BellRing, ShieldCheck, ClipboardList, Landmark,
   FileBadge, FileBarChart, Award, GraduationCap, History, ImagePlus, ScrollText, Settings,
-  LogOut, ChevronLeft, ChevronRight, Menu, Wallet, Banknote, UserCog, KeyRound } from 'lucide-react';
+  LogOut, ChevronLeft, ChevronRight, Menu, Wallet, Banknote, UserCog, KeyRound, FileCheck2 } from 'lucide-react';
 import { Toaster } from './ui';
 import BrandMark from './BrandMark';
 import { APP_NAME } from '@/lib/brand';
@@ -29,6 +29,7 @@ const NAV = [
   ['Documents', [
     ['/certificates', 'Certificates', FileBadge],
     ['/reports', 'Report Builder', FileBarChart],
+    ['/releases', 'Released Documents', FileCheck2],
   ]],
   ['Performance & L&D', [
     ['/ipcr', 'IPCR Ratings', Award],

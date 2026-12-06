@@ -9,6 +9,7 @@ import ServiceRecordUpload from '@/components/ServiceRecordUpload';
 import ServiceRecordDoc from '@/components/ServiceRecordDoc';
 import { parseSrDate, srDate, sortRows, rowWarnings, orderWarnings, groupByStation, rowsFromRecord, srName } from '@/lib/servicerecord';
 import { downloadServiceRecordXlsx } from '@/lib/srxlsx';
+import { useRelease } from '@/lib/releases';
 import * as hr from '@/lib/hr';
 
 const LINE_FIELDS = [
@@ -29,7 +30,7 @@ export default function ServiceHistory() {
   const [upload, setUpload] = useState(false);
   const [edit, setEdit] = useState(null);
   const [q, setQ] = useState('');
-  const [doc, setDoc] = useState({ date: hr.todayISO(), sigName: '', sigPos: '' });
+  const [doc, setDoc] = useState({ date: hr.todayISO(), sigName: '', sigPos: '', orNo: '', orDate: '' });
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (!loading) setDoc((d) => ({ ...d, sigName: d.sigName || settings.srSignatoryName || settings.certSignatoryName, sigPos: d.sigPos || settings.srSignatoryPosition || settings.certSignatoryPosition }));
@@ -50,6 +51,7 @@ export default function ServiceHistory() {
   const groups = useMemo(() => groupByStation(mine), [mine]);
   const docRows = emp ? (mine.length ? mine : rowsFromRecord(emp)) : [];
 
+  const { controlNo, release } = useRelease(['Service Record', emp && emp.id, doc.date, doc.orNo, doc.orDate].join('|'));
   if (loading || error || service.loading) return <Loading error={error || service.error} />;
 
   function openLine(r) {
@@ -69,10 +71,14 @@ export default function ServiceHistory() {
     if (!confirm('Delete this line of the service record?')) return;
     if (await attempt(() => api.remove('service', edit.id), 'Line deleted.')) setEdit(null);
   }
+  const releaseBody = (format) => ({ type: 'Service Record', employeeId: emp.id, employee: emp.name, orNo: doc.orNo, orDate: doc.orDate, issuedOn: doc.date, format, signatory: doc.sigName });
   async function download() {
     setBusy(true);
-    await attempt(() => downloadServiceRecordXlsx({ emp, rows: docRows, settings, ...doc }), 'Service Record downloaded.');
+    await attempt(async () => { const c = await release(releaseBody('Excel')); await downloadServiceRecordXlsx({ emp, rows: docRows, settings, ...doc, controlNo: c }); return true; }, 'Service Record downloaded.');
     setBusy(false);
+  }
+  async function printDoc() {
+    try { await release(releaseBody('Print / PDF')); setTimeout(() => window.print(), 250); } catch (err) { toast(err.message, true); }
   }
 
   // ---------- list of employees (no one picked) ----------
@@ -129,7 +135,7 @@ export default function ServiceHistory() {
           <button onClick={() => setUpload(true)}><Upload size={16} /> Upload file</button>
           <button onClick={() => openLine(null)}><Plus size={16} /> Add line</button>
           <button className="primary" disabled={busy} onClick={download}><FileSpreadsheet size={16} /> {busy ? 'Preparing…' : 'Download Service Record (.xlsx)'}</button>
-          <button onClick={() => window.print()}><Printer size={16} /> Print / PDF</button>
+          <button onClick={printDoc}><Printer size={16} /> Print / PDF</button>
         </PageHead>
         <div className="card row">
           <b>Employee:</b>
@@ -193,17 +199,19 @@ export default function ServiceHistory() {
             <label className="f"><span>Date issued</span><input type="date" value={doc.date} onChange={(e) => setDoc({ ...doc, date: e.target.value })} /></label>
             <label className="f"><span>Certified correct by</span><input value={doc.sigName} onChange={(e) => setDoc({ ...doc, sigName: e.target.value })} /></label>
             <label className="f" style={{ gridColumn: 'span 2' }}><span>Position</span><input value={doc.sigPos} onChange={(e) => setDoc({ ...doc, sigPos: e.target.value })} /></label>
+            <label className="f"><span>O.R. No.</span><input value={doc.orNo} onChange={(e) => setDoc({ ...doc, orNo: e.target.value })} placeholder="Official Receipt number" /></label>
+            <label className="f"><span>O.R. date</span><input type="date" value={doc.orDate} onChange={(e) => setDoc({ ...doc, orDate: e.target.value })} /></label>
           </div>
           <div className="row">
             <button className="primary" disabled={busy} onClick={download}><FileSpreadsheet size={16} /> Download (.xlsx)</button>
-            <button onClick={() => window.print()}><Printer size={16} /> Print / Save as PDF</button>
-            <span className="small muted">The printed record lists the lines in date order. Preview below.</span>
+            <button onClick={printDoc}><Printer size={16} /> Print / Save as PDF</button>
+            <span className="small">{controlNo ? <>Released as <b>{controlNo}</b></> : <span className="muted">A control number is given when you print or download.</span>}</span>
           </div>
         </div>
         <h3>Preview</h3>
       </div>
 
-      <ServiceRecordDoc emp={emp} rows={docRows} {...doc} />
+      <ServiceRecordDoc emp={emp} rows={docRows} {...doc} controlNo={controlNo} />
 
       {edit && (
         <Modal title={edit.id ? 'Edit line' : `Add a line for ${emp.name}`} onClose={() => setEdit(null)}>

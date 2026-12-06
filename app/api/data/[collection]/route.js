@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createHash } from 'crypto';
 import * as store from '@/lib/store';
-import { COLLECTIONS, newId, logChange } from '@/lib/server';
+import { COLLECTIONS, newId, logChange, activeSession } from '@/lib/server';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,6 +15,7 @@ function compact(rows) {
   });
 }
 export async function GET(req, { params }) {
+  if (!(await activeSession())) return NextResponse.json({ error: 'Your session has ended or your account is not active. Sign in again.' }, { status: 401 });
   const c = params.collection;
   if (!COLLECTIONS.includes(c)) return NextResponse.json({ error: 'Unknown collection' }, { status: 404 });
   const data = c === 'photos' ? (await store.listIds(c)).map((id) => ({ id })) : compact(await store.list(c));
@@ -27,6 +28,7 @@ export async function GET(req, { params }) {
 
 // Create one record ({ data }) or many ({ items: [...] }).
 export async function POST(req, { params }) {
+  if (!(await activeSession())) return NextResponse.json({ error: 'Your session has ended or your account is not active. Sign in again.' }, { status: 401 });
   const c = params.collection;
   if (!COLLECTIONS.includes(c) || c === 'changelog') return NextResponse.json({ error: 'Unknown collection' }, { status: 404 });
   const body = await req.json();

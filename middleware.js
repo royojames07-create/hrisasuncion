@@ -1,16 +1,32 @@
 import { NextResponse } from 'next/server';
-import { COOKIE, sessionToken } from './lib/auth';
+import { COOKIE, readSession } from './lib/auth';
+import { canOpen, canRead, canWrite, homeOf } from './lib/roles';
+
+const PUBLIC = ['/login', '/api/login', '/api/register'];
 
 export async function middleware(req) {
   const { pathname } = req.nextUrl;
-  if (pathname.startsWith('/login') || pathname.startsWith('/api/login')) return NextResponse.next();
-  const token = req.cookies.get(COOKIE)?.value;
-  if (token && token === (await sessionToken())) return NextResponse.next();
-  if (pathname.startsWith('/api/')) return NextResponse.json({ error: 'Not signed in' }, { status: 401 });
-  const url = req.nextUrl.clone();
-  url.pathname = '/login';
-  url.search = '';
-  return NextResponse.redirect(url);
+  if (PUBLIC.some((p) => pathname === p || pathname.startsWith(p + '/'))) return NextResponse.next();
+  const s = await readSession(req.cookies.get(COOKIE)?.value);
+  const api = pathname.startsWith('/api/');
+  if (!s) {
+    if (api) return NextResponse.json({ error: 'Not signed in' }, { status: 401 });
+    const url = req.nextUrl.clone(); url.pathname = '/login'; url.search = '';
+    return NextResponse.redirect(url);
+  }
+  const deny = () => NextResponse.json({ error: 'Your account does not have access to this.' }, { status: 403 });
+  if (api) {
+    if (pathname === '/api/logout' || pathname === '/api/account') return NextResponse.next();
+    const m = pathname.match(/^\/api\/data\/([^/]+)/);
+    if (m) return (req.method === 'GET' ? canRead(s.role, m[1]) : canWrite(s.role, m[1])) ? NextResponse.next() : deny();
+    if (pathname.startsWith('/api/import')) return ['admin', 'records'].includes(s.role) ? NextResponse.next() : deny();
+    return s.role === 'admin' ? NextResponse.next() : deny(); // user accounts, migrations
+  }
+  if (!canOpen(s.role, pathname)) {
+    const url = req.nextUrl.clone(); url.pathname = homeOf(s.role); url.search = '';
+    return NextResponse.redirect(url);
+  }
+  return NextResponse.next();
 }
 
 // Static files (tab icons, letterhead pictures, seal) load without signing in

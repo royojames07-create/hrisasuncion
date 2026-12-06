@@ -392,3 +392,24 @@ details.more > summary { cursor: pointer; color: var(--brand); font-weight: 600;
 .doc-or { font-size: 11px; font-family: Arial, sans-serif; margin-top: 28px; line-height: 1.7; }
 .doc-or .u { display: inline-block; min-width: 150px; border-bottom: 1px solid #000; padding: 0 4px; font-weight: 700; }
 .lh-paper.folio { width: 8.5in; min-height: 13in; }
+/* Certificate of Employment (HRMO wording, Verdana 12 pt) */
+.coe { font-family: Verdana, Geneva, 'DejaVu Sans', sans-serif; font-size: 12pt; line-height: 1.35; }
+.coe p { margin: 0 0 16pt; text-align: justify; }
+.coe p.ind { text-indent: 0.5in; }
+.coe-title { text-align: center; font-weight: 700; font-size: 14pt; text-decoration: underline; margin: 8pt 0 24pt; }
+.coe-sign { margin: 48pt 0 0 auto; width: max-content; max-width: 60%; text-align: center; }
+.coe-sign b { display: block; font-size: 12pt; }
+.coe-sign span { display: block; font-size: 8pt; }
+.coe-ctrl { margin-top: 56pt; font-size: 8pt; line-height: 1.6; }
+/* Certificate of Employment with Compensation (Arial 10.5 pt) */
+.coec { font-family: Arial, Helvetica, sans-serif; font-size: 10.5pt; line-height: 1.45; }
+.coec p { margin: 0 0 11pt; text-align: justify; }
+.coec-title { text-align: center; font-weight: 700; font-size: 18pt; line-height: 1.2; margin: 6pt 0 24pt; }
+.lh-body .coec-table { width: 100%; border-collapse: collapse; margin: 4pt 0 16pt; font-size: 9.5pt; }
+.lh-body .coec-table th { background: #dbeaf7; font-weight: 700; text-align: center; border: 1px solid #777; padding: 3pt 5pt; }
+.lh-body .coec-table td { border: 1px solid #777; padding: 2pt 5pt; }
+.lh-body .coec-table td.r { text-align: right; }
+.lh-body .coec-table tr.tot td { font-weight: 700; background: #f2f2f2; }
+.coec-sign { margin-top: 44pt; }
+.coec-sign b, .coec-sign span { display: block; }
+.coec .doc-or { margin-top: 22pt; }

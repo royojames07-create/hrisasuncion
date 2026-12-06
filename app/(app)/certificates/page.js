@@ -5,6 +5,8 @@ import { useHR, useCollection } from '@/lib/client';
 import { PageHead, Loading, EmpPicker, LetterheadPage, attempt, toast, ControlNo, OrLine } from '@/components/ui';
 import * as hr from '@/lib/hr';
 import ServiceRecordDoc from '@/components/ServiceRecordDoc';
+import CoeDoc from '@/components/CoeDoc';
+import CoecDoc, { COMP_ROWS, defaultComp } from '@/components/CoecDoc';
 import { rowsFromRecord } from '@/lib/servicerecord';
 import { downloadServiceRecordXlsx } from '@/lib/srxlsx';
 import { useRelease } from '@/lib/releases';
@@ -32,9 +34,11 @@ export default function Certificates() {
   const router = useRouter();
   const id = params.get('id');
   const e = employees.find((x) => x.id === id);
-  const [o, setO] = useState({ kind: 'Certificate of Employment', purpose: 'whatever legal purpose it may serve', date: hr.todayISO(), salary: 'Yes', sigName: '', sigPos: '', orNo: '', orDate: '', paper: 'a4' });
+  const [o, setO] = useState({ kind: 'Certificate of Employment', purpose: 'whatever legitimate purpose it may serve best', character: 'Yes', allowances: 'Yes', monthly: '', from: '', date: hr.todayISO(), salary: 'Yes', sigName: '', sigPos: '', orNo: '', orDate: '', paper: 'a4' });
   useEffect(() => { if (!loading) setO((x) => ({ ...x, sigName: x.sigName || settings.certSignatoryName, sigPos: x.sigPos || settings.certSignatoryPosition })); }, [loading, settings]);
-  const set = (k) => (ev) => setO({ ...o, [k]: ev.target.value });
+  const set = (k) => (ev) => setO({ ...o, [k]: ev.target.value, ...(k === 'kind' && ev.target.value === 'Certificate of Employment with Compensation' && o.purpose === 'whatever legitimate purpose it may serve best' ? { purpose: 'whatever legal purpose it may serve' } : {}), ...(k === 'kind' && ev.target.value === 'Certificate of Employment' && o.purpose === 'whatever legal purpose it may serve' ? { purpose: 'whatever legitimate purpose it may serve best' } : {}) });
+  const [comp, setComp] = useState({});
+  useEffect(() => { if (e) setComp(defaultComp(e)); }, [e && e.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const srRows = useMemo(() => {
     if (!e) return [];
@@ -44,7 +48,7 @@ export default function Certificates() {
 
   // Every printed or downloaded document is recorded with the next control number; printing the same
   // document again (same employee, type, date and O.R.) keeps its number.
-  const relKey = [o.kind, id, o.date, o.orNo, o.orDate, o.kind === 'Service Record' ? '' : o.purpose].join('|');
+  const relKey = [o.kind, id, o.date, o.orNo, o.orDate, o.kind === 'Service Record' ? '' : o.purpose, o.kind === 'Certificate of Employment with Compensation' ? JSON.stringify(comp) : ''].join('|');
   const { controlNo, release: rec } = useRelease(relKey);
   const release = (format) => rec({ type: o.kind, employeeId: e.id, employee: e.name, orNo: o.orNo, orDate: o.orDate, issuedOn: o.date, purpose: o.kind === 'Service Record' ? '' : o.purpose, format, signatory: o.sigName });
   async function printDoc() {
@@ -62,12 +66,20 @@ export default function Certificates() {
       <PageHead title="Certificates" sub="Choose the certificate and the employee, check the preview, then click Print (choose “Save as PDF” in the print window for a PDF copy)." />
       <div className="card noprint">
         <div className="fields">
-          <label className="f"><span>Certificate</span><select value={o.kind} onChange={set('kind')}><option>Certificate of Employment</option><option>Service Record</option></select></label>
+          <label className="f"><span>Certificate</span><select value={o.kind} onChange={set('kind')}><option>Certificate of Employment</option><option>Certificate of Employment with Compensation</option><option>Service Record</option></select></label>
           <label className="f" style={{ gridColumn: 'span 2' }}><span>Employee</span><EmpPicker employees={employees} value={id} onPick={(x) => router.replace(`/certificates?id=${x.id}`)} /></label>
           <label className="f"><span>Date issued</span><input type="date" value={o.date} onChange={set('date')} /></label>
+          {o.kind === 'Certificate of Employment with Compensation' && <>
+            <label className="f" style={{ gridColumn: 'span 2' }}><span>Purpose (“…issued upon the request of … for …”)</span><input list="coe-purposes" value={o.purpose} onChange={set('purpose')} /></label>
+            <label className="f"><span>Employed since (blank = date of employment)</span><input type="date" value={o.from} onChange={set('from')} /></label>
+          </>}
           {o.kind === 'Certificate of Employment' && <>
-            <label className="f" style={{ gridColumn: 'span 2' }}><span>Purpose (for the request)</span><input value={o.purpose} onChange={set('purpose')} /></label>
+            <label className="f" style={{ gridColumn: 'span 2' }}><span>Purpose (“…issued to the above-named person for …”)</span><input list="coe-purposes" value={o.purpose} onChange={set('purpose')} /><datalist id="coe-purposes">{['whatever legitimate purpose it may serve best', 'loan purposes', 'employment purposes', 'credit card application', 'motorcycle loan', 'housing loan', 'scholarship application', 'travel abroad'].map((x) => <option key={x} value={x} />)}</datalist></label>
             <label className="f"><span>Include salary?</span><select value={o.salary} onChange={set('salary')}><option>Yes</option><option>No</option></select></label>
+            <label className="f"><span>Include PERA and allowances?</span><select value={o.allowances} onChange={set('allowances')}><option>Yes</option><option>No</option></select></label>
+            <label className="f"><span>Good moral character paragraph?</span><select value={o.character} onChange={set('character')}><option>Yes</option><option>No</option></select></label>
+            <label className="f"><span>Monthly amount (blank = from the record)</span><input value={o.monthly} onChange={set('monthly')} placeholder={e ? (e.employmentStatus === 'HONORARIUM' ? hr.money(e.monthlyRate) : hr.isJoCos(e) ? `${hr.money(hr.num(e.dailyRate) * 22)} (daily × 22)` : hr.money(hr.num(e.actualSalary) / 12)) : ''} /></label>
+            <label className="f"><span>From (blank = date of appointment / employment)</span><input type="date" value={o.from} onChange={set('from')} /></label>
           </>}
           <label className="f"><span>Paper size</span><select value={o.paper} onChange={set('paper')}>{Object.entries(PAPERS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select></label>
           <label className="f"><span>O.R. No.</span><input value={o.orNo} onChange={set('orNo')} placeholder="Official Receipt number" /></label>
@@ -75,6 +87,18 @@ export default function Certificates() {
           <label className="f"><span>Signatory (name)</span><input value={o.sigName} onChange={set('sigName')} /></label>
           <label className="f" style={{ gridColumn: 'span 2' }}><span>Signatory (position)</span><input value={o.sigPos} onChange={set('sigPos')} /></label>
         </div>
+        {e && o.kind === 'Certificate of Employment with Compensation' && (
+          <div className="tablewrap" style={{ margin: '4px 0 12px' }}><table>
+            <thead><tr><th>Include</th><th>Compensation / Benefit</th><th>Monthly rate (₱) — or the yearly amount for bonuses and gifts</th></tr></thead>
+            <tbody>{COMP_ROWS.map(([k, label, monthly]) => (
+              <tr key={k}>
+                <td><input type="checkbox" checked={!!comp[k]?.on} onChange={(ev) => setComp({ ...comp, [k]: { ...comp[k], on: ev.target.checked } })} style={{ width: 'auto' }} /></td>
+                <td>{label}{!monthly && <span className="small muted"> (yearly)</span>}</td>
+                <td><input value={comp[k]?.amount || ''} onChange={(ev) => setComp({ ...comp, [k]: { ...comp[k], amount: ev.target.value, on: true } })} style={{ width: 160 }} /></td>
+              </tr>
+            ))}</tbody>
+          </table><p className="small muted" style={{ margin: '4px 0 0' }}>Filled in from the employee record (basic salary, PERA, RATA, Magna Carta and mobile allowance in Encoding); mid-year and year-end bonuses = one month's basic salary; cash gift ₱5,000; clothing allowance ₱7,000. Change any amount or untick a row to leave it out.</p></div>
+        )}
         <div className="row">
           <button className="primary" disabled={!e} onClick={printDoc}>Print / Save as PDF</button>
           {o.kind === 'Service Record' && e && <button onClick={() => attempt(async () => { const c = await release('Excel'); await downloadServiceRecordXlsx({ emp: e, rows: srRows, settings, date: o.date, sigName: o.sigName, sigPos: o.sigPos, controlNo: c, orNo: o.orNo, orDate: o.orDate, paper: o.paper }); return true; }, 'Service Record downloaded.')}>Download (.xlsx)</button>}
@@ -86,25 +110,8 @@ export default function Certificates() {
 
       {!e && <div className="note noprint">Pick an employee to see the certificate.</div>}
 
-      {e && o.kind === 'Certificate of Employment' && (
-        <LetterheadPage paper={o.paper}>
-          <ControlNo no={controlNo} />
-          <div className="title">Certification</div>
-          <p><b>TO WHOM IT MAY CONCERN:</b></p>
-          <p style={{ textIndent: 40 }}>
-            This is to certify that <b>{title(e).toUpperCase()} {fullName(e)}</b> {hr.isActive(e) ? 'is presently employed' : 'was employed'} in the {settings.lguName}, {settings.province.replace(/^Province of /, '')} as <b>{e.position}</b> under {e.employmentStatus && /^[AEIOU]/i.test(e.employmentStatus) ? 'an' : 'a'} <b>{(e.employmentStatus || '').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()).replace(/\b(Of|And)\b/g, (w) => w.toLowerCase())}</b> status, assigned at the <b>{e.officeFull || '—'}</b>, from <b>{hr.longDate(e.doe) || '—'}</b> {hr.isActive(e) ? 'up to the present' : <>to <b>{hr.longDate(e.separationDate) || '—'}</b></>}{o.salary === 'Yes' && pay ? `, with ${pay}` : ''}.
-          </p>
-          <p style={{ textIndent: 40 }}>
-            This certification is issued upon the request of {title(e)} {sp.last.charAt(0) + sp.last.slice(1).toLowerCase()} for {o.purpose}.
-          </p>
-          <p style={{ textIndent: 40 }}>Issued this {issuedLine(o.date)} at {settings.lguName.replace(/^Municipality of /, '')}, {settings.province.replace(/^Province of /, '')}, Philippines.</p>
-          <div style={{ marginTop: 60, marginLeft: '55%' }}>
-            <div style={{ fontWeight: 700, textTransform: 'uppercase' }}>{o.sigName}</div>
-            <div style={{ fontSize: 14 }}>{o.sigPos}</div>
-          </div>
-          <OrLine orNo={o.orNo} orDate={o.orDate} />
-        </LetterheadPage>
-      )}
+      {e && o.kind === 'Certificate of Employment' && <CoeDoc e={e} o={o} settings={settings} controlNo={controlNo} />}
+      {e && o.kind === 'Certificate of Employment with Compensation' && <CoecDoc e={e} o={{ ...o, comp }} settings={settings} controlNo={controlNo} />}
 
       {e && o.kind === 'Service Record' && <ServiceRecordDoc emp={e} rows={srRows} date={o.date} sigName={o.sigName} sigPos={o.sigPos} controlNo={controlNo} orNo={o.orNo} orDate={o.orDate} paper={o.paper} />}
     </>

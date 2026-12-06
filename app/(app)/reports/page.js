@@ -37,7 +37,7 @@ export default function Reports() {
   const [o, setO] = useState({ type: 'Summary (number of employees)', title: '', orientation: 'Portrait', paper: 'a4', countBy: 'sex', breakBy: 'employmentStatus', sortBy: 'name', perOffice: 'Yes', cols: ['name', 'position', 'employmentStatus'] });
   const [sig, setSig] = useState(null);
   useEffect(() => {
-    if (!loading && !sig) setSig({ preparedBy: settings.preparedBy, preparedByPosition: settings.preparedByPosition, certifiedBy: settings.certifiedBy, certifiedByPosition: settings.certifiedByPosition, notedBy: settings.notedBy, notedByPosition: settings.notedByPosition });
+    if (!loading && !sig) setSig({ preparedBy: settings.preparedBy, preparedByPosition: settings.preparedByPosition, certifiedBy: settings.certifiedBy, certifiedByPosition: settings.certifiedByPosition });
   }, [loading, settings, sig]);
   const set = (k) => (ev) => setO({ ...o, [k]: ev.target.value });
 
@@ -99,7 +99,6 @@ export default function Reports() {
   const sigs = [
     { label: 'Prepared by:', name: sig.preparedBy, position: sig.preparedByPosition },
     { label: 'Certified correct:', name: sig.certifiedBy, position: sig.certifiedByPosition },
-    { label: 'Noted by:', name: sig.notedBy, position: sig.notedByPosition },
   ];
   const sigSet = (k) => (ev) => setSig({ ...sig, [k]: ev.target.value });
 
@@ -148,8 +147,6 @@ export default function Reports() {
             <label className="f"><span>Prepared by (position)</span><input value={sig.preparedByPosition} onChange={sigSet('preparedByPosition')} /></label>
             <label className="f"><span>Certified correct by (name)</span><input value={sig.certifiedBy} onChange={sigSet('certifiedBy')} /></label>
             <label className="f"><span>Certified correct by (position)</span><input value={sig.certifiedByPosition} onChange={sigSet('certifiedByPosition')} /></label>
-            <label className="f"><span>Noted by (name)</span><input value={sig.notedBy} onChange={sigSet('notedBy')} /></label>
-            <label className="f"><span>Noted by (position)</span><input value={sig.notedByPosition} onChange={sigSet('notedByPosition')} /></label>
           </div>
         </div>
         <h3>Preview</h3>

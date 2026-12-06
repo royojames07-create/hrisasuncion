@@ -126,4 +126,21 @@
 
   window.claude = { use: function (k) { return Promise.resolve(k === 'db' ? db : k === 'downloads' ? downloads : k === 'user' ? { can: function () { return Promise.resolve(true); } } : null); } };
   window.__PAYROLL_HRIS_KEYS__ = HRIS_KEYS;
+  // Active employees for picking office heads: name as signed (JUAN D. DELA CRUZ, JR.) and position title
+  function signName(e) {
+    var last = String(e.cscLast || '').trim(), first = String(e.cscFirst || '').trim(), mid = String(e.cscMiddle || '').trim();
+    if (!last) {
+      var parts = String(e.name || '').split(','), rest = (parts.slice(1).join(' ') || '').trim().split(/\s+/).filter(Boolean);
+      last = parts[0].trim();
+      if (rest.length > 1) { mid = rest.pop(); }
+      first = rest.join(' ');
+    }
+    var ext = '', m = first.match(/\s+(JR\.?|SR\.?|II|III|IV|V|VI|VII)$/i);
+    if (m) { ext = m[1].toUpperCase().replace(/^(JR|SR)$/, '$1.'); first = first.slice(0, m.index); }
+    var mi = mid ? mid.replace(/\./g, '').charAt(0) + '. ' : '';
+    return (first + ' ' + mi + last + (ext ? ', ' + ext : '')).replace(/\s+/g, ' ').trim().toUpperCase();
+  }
+  window.__HRIS_PEOPLE__ = (HRIS.employees || []).filter(function (e) { return (e.status || 'Active') === 'Active'; })
+    .map(function (e) { return { name: signName(e), position: e.position || '' }; })
+    .sort(function (a, b) { return a.name.localeCompare(b.name); });
 })();

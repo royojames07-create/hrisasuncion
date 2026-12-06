@@ -79,7 +79,6 @@ export default function Users() {
       <div className="card">
         <h2>What each role can open</h2>
         <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>{Object.entries(ROLES).map(([k, l]) => <li key={k}><b>{l}:</b> {ACCESS[k]}</li>)}</ul>
-        <p className="small muted">The built-in <b>admin</b> sign-in (username <code>admin</code>, password = APP_PASSWORD in Vercel) is for the first set-up and emergencies. Once your own administrator account is approved, change APP_PASSWORD in Vercel to a long secret only you know.</p>
       </div>
       {reset && (
         <Modal title={`Reset the password of ${reset.u.name}`} onClose={() => setReset(null)}>

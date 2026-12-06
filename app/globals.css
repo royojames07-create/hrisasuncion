@@ -413,15 +413,8 @@ details.more > summary { cursor: pointer; color: var(--brand); font-weight: 600;
 .coec-sign { margin-top: 44pt; }
 .coec-sign b, .coec-sign span { display: block; }
 .coec .doc-or { margin-top: 22pt; }
-/* All certifications: Verdana 12 pt (tables stay smaller so the columns fit the page) */
-.coec, .sr-doc, .sr-doc .title, .lh-body table.sr-table, .lh-body .coec-table, .doc-control, .doc-or { font-family: Verdana, Geneva, 'DejaVu Sans', sans-serif; }
+/* Certifications (not the Service Record): Verdana 12 pt; the compensation table stays smaller */
+.coec, .lh-body .coec-table, .coec .doc-control, .coec .doc-or, .coe .doc-control { font-family: Verdana, Geneva, 'DejaVu Sans', sans-serif; }
 .coec { font-size: 12pt; line-height: 1.4; }
 .coec-title { font-size: 14pt; }
 .lh-body .coec-table { font-size: 10pt; }
-.sr-doc { font-size: 12pt; }
-.sr-cert { font-size: 12pt !important; }
-.sr-name b, .sr-birth b { font-size: 12pt; }
-.lh-body table.sr-table { font-size: 7.5pt; }
-.lh-body table.sr-table th { font-size: 6.5pt; }
-.sr-birth { grid-template-columns: 1.35fr 1.5fr 2fr; }
-.sr-birth div:first-child b { white-space: nowrap; }

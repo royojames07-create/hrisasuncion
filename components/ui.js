@@ -174,10 +174,11 @@ export function Modal({ title, onClose, children, wide }) {
 // ---------- documents ----------
 // A4 page with the HRMO letterhead banner on top and the contact bar at the bottom.
 // When printed, both repeat on every page (the empty header/footer rows reserve their space).
-export function LetterheadPage({ landscape, children }) {
+export function LetterheadPage({ landscape, paper, children }) {
+  const folio = paper === 'folio';
   return (
-    <div className={'lh-paper' + (landscape ? ' landscape' : '')}>
-      <style>{`@media print { @page { size: A4 ${landscape ? 'landscape' : 'portrait'}; margin: 0; } }`}</style>
+    <div className={'lh-paper' + (landscape ? ' landscape' : '') + (folio ? ' folio' : '')}>
+      <style>{`@media print { @page { size: ${folio ? '8.5in 13in' : 'A4'} ${landscape ? 'landscape' : 'portrait'}; margin: 0; } }`}</style>
       <img className="lh-head" src="/letterhead-header.png" alt="Republic of the Philippines · Province of Davao del Norte · Municipality of Asuncion · Human Resource Management Office" />
       <img className="lh-foot" src="/letterhead-footer.png" alt="HRMDO LGU-Asuncion" />
       <table className="lh-frame">

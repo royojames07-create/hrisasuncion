@@ -8,6 +8,7 @@ import ServiceRecordDoc from '@/components/ServiceRecordDoc';
 import { rowsFromRecord } from '@/lib/servicerecord';
 import { downloadServiceRecordXlsx } from '@/lib/srxlsx';
 import { useRelease } from '@/lib/releases';
+import { downloadServiceRecordDocx, PAPERS } from '@/lib/srdocx';
 
 function fullName(e) {
   const s = hr.splitName(e.name);
@@ -31,7 +32,7 @@ export default function Certificates() {
   const router = useRouter();
   const id = params.get('id');
   const e = employees.find((x) => x.id === id);
-  const [o, setO] = useState({ kind: 'Certificate of Employment', purpose: 'whatever legal purpose it may serve', date: hr.todayISO(), salary: 'Yes', sigName: '', sigPos: '', orNo: '', orDate: '' });
+  const [o, setO] = useState({ kind: 'Certificate of Employment', purpose: 'whatever legal purpose it may serve', date: hr.todayISO(), salary: 'Yes', sigName: '', sigPos: '', orNo: '', orDate: '', paper: 'a4' });
   useEffect(() => { if (!loading) setO((x) => ({ ...x, sigName: x.sigName || settings.certSignatoryName, sigPos: x.sigPos || settings.certSignatoryPosition })); }, [loading, settings]);
   const set = (k) => (ev) => setO({ ...o, [k]: ev.target.value });
 
@@ -68,6 +69,7 @@ export default function Certificates() {
             <label className="f" style={{ gridColumn: 'span 2' }}><span>Purpose (for the request)</span><input value={o.purpose} onChange={set('purpose')} /></label>
             <label className="f"><span>Include salary?</span><select value={o.salary} onChange={set('salary')}><option>Yes</option><option>No</option></select></label>
           </>}
+          <label className="f"><span>Paper size</span><select value={o.paper} onChange={set('paper')}>{Object.entries(PAPERS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select></label>
           <label className="f"><span>O.R. No.</span><input value={o.orNo} onChange={set('orNo')} placeholder="Official Receipt number" /></label>
           <label className="f"><span>O.R. date</span><input type="date" value={o.orDate} onChange={set('orDate')} /></label>
           <label className="f"><span>Signatory (name)</span><input value={o.sigName} onChange={set('sigName')} /></label>
@@ -75,7 +77,8 @@ export default function Certificates() {
         </div>
         <div className="row">
           <button className="primary" disabled={!e} onClick={printDoc}>Print / Save as PDF</button>
-          {o.kind === 'Service Record' && e && <button onClick={() => attempt(async () => { const c = await release('Excel'); await downloadServiceRecordXlsx({ emp: e, rows: srRows, settings, date: o.date, sigName: o.sigName, sigPos: o.sigPos, controlNo: c, orNo: o.orNo, orDate: o.orDate }); return true; }, 'Service Record downloaded.')}>Download (.xlsx)</button>}
+          {o.kind === 'Service Record' && e && <button onClick={() => attempt(async () => { const c = await release('Excel'); await downloadServiceRecordXlsx({ emp: e, rows: srRows, settings, date: o.date, sigName: o.sigName, sigPos: o.sigPos, controlNo: c, orNo: o.orNo, orDate: o.orDate, paper: o.paper }); return true; }, 'Service Record downloaded.')}>Download (.xlsx)</button>}
+          {o.kind === 'Service Record' && e && <button onClick={() => attempt(async () => { const c = await release('Word'); await downloadServiceRecordDocx({ emp: e, rows: srRows, date: o.date, sigName: o.sigName, sigPos: o.sigPos, controlNo: c, orNo: o.orNo, orDate: o.orDate, paper: o.paper }); return true; }, 'Service Record downloaded as Word.')}>Download (Word)</button>}
           {e && <span className="small">{controlNo ? <>Released as <b>{controlNo}</b></> : <span className="muted">A control number is given when you print or download.</span>}</span>}
           {o.kind === 'Service Record' && e && <span className="small muted">{(service.rows || []).some((r) => r.employeeId === e.id) ? 'Using the lines on the Service History page (edit them there).' : 'No Service History rows yet; the current record is used (date of employment to present).'}</span>}
         </div>
@@ -84,7 +87,7 @@ export default function Certificates() {
       {!e && <div className="note noprint">Pick an employee to see the certificate.</div>}
 
       {e && o.kind === 'Certificate of Employment' && (
-        <LetterheadPage>
+        <LetterheadPage paper={o.paper}>
           <ControlNo no={controlNo} />
           <div className="title">Certification</div>
           <p><b>TO WHOM IT MAY CONCERN:</b></p>
@@ -103,7 +106,7 @@ export default function Certificates() {
         </LetterheadPage>
       )}
 
-      {e && o.kind === 'Service Record' && <ServiceRecordDoc emp={e} rows={srRows} date={o.date} sigName={o.sigName} sigPos={o.sigPos} controlNo={controlNo} orNo={o.orNo} orDate={o.orDate} />}
+      {e && o.kind === 'Service Record' && <ServiceRecordDoc emp={e} rows={srRows} date={o.date} sigName={o.sigName} sigPos={o.sigPos} controlNo={controlNo} orNo={o.orNo} orDate={o.orDate} paper={o.paper} />}
     </>
   );
 }

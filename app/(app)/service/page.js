@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Upload, Plus, FileSpreadsheet, Printer, Building2, AlertTriangle, CalendarDays, ListOrdered, Briefcase } from 'lucide-react';
+import { Upload, Plus, FileSpreadsheet, Printer, Building2, AlertTriangle, CalendarDays, ListOrdered, Briefcase, FileText } from 'lucide-react';
 import { useHR, useCollection, api } from '@/lib/client';
 import { PageHead, Loading, EmpPicker, Modal, DataTable, attempt, toast } from '@/components/ui';
 import ServiceRecordUpload from '@/components/ServiceRecordUpload';
@@ -10,6 +10,7 @@ import ServiceRecordDoc from '@/components/ServiceRecordDoc';
 import { parseSrDate, srDate, sortRows, rowWarnings, orderWarnings, groupByStation, rowsFromRecord, srName } from '@/lib/servicerecord';
 import { downloadServiceRecordXlsx } from '@/lib/srxlsx';
 import { useRelease } from '@/lib/releases';
+import { downloadServiceRecordDocx, PAPERS } from '@/lib/srdocx';
 import * as hr from '@/lib/hr';
 
 const LINE_FIELDS = [
@@ -30,7 +31,7 @@ export default function ServiceHistory() {
   const [upload, setUpload] = useState(false);
   const [edit, setEdit] = useState(null);
   const [q, setQ] = useState('');
-  const [doc, setDoc] = useState({ date: hr.todayISO(), sigName: '', sigPos: '', orNo: '', orDate: '' });
+  const [doc, setDoc] = useState({ date: hr.todayISO(), sigName: '', sigPos: '', orNo: '', orDate: '', paper: 'a4' });
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (!loading) setDoc((d) => ({ ...d, sigName: d.sigName || settings.srSignatoryName || settings.certSignatoryName, sigPos: d.sigPos || settings.srSignatoryPosition || settings.certSignatoryPosition }));
@@ -75,6 +76,11 @@ export default function ServiceHistory() {
   async function download() {
     setBusy(true);
     await attempt(async () => { const c = await release(releaseBody('Excel')); await downloadServiceRecordXlsx({ emp, rows: docRows, settings, ...doc, controlNo: c }); return true; }, 'Service Record downloaded.');
+    setBusy(false);
+  }
+  async function downloadWord() {
+    setBusy(true);
+    await attempt(async () => { const c = await release(releaseBody('Word')); await downloadServiceRecordDocx({ emp, rows: docRows, ...doc, controlNo: c }); return true; }, 'Service Record downloaded as Word.');
     setBusy(false);
   }
   async function printDoc() {
@@ -199,11 +205,13 @@ export default function ServiceHistory() {
             <label className="f"><span>Date issued</span><input type="date" value={doc.date} onChange={(e) => setDoc({ ...doc, date: e.target.value })} /></label>
             <label className="f"><span>Certified correct by</span><input value={doc.sigName} onChange={(e) => setDoc({ ...doc, sigName: e.target.value })} /></label>
             <label className="f" style={{ gridColumn: 'span 2' }}><span>Position</span><input value={doc.sigPos} onChange={(e) => setDoc({ ...doc, sigPos: e.target.value })} /></label>
+            <label className="f"><span>Paper size</span><select value={doc.paper} onChange={(e) => setDoc({ ...doc, paper: e.target.value })}>{Object.entries(PAPERS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select></label>
             <label className="f"><span>O.R. No.</span><input value={doc.orNo} onChange={(e) => setDoc({ ...doc, orNo: e.target.value })} placeholder="Official Receipt number" /></label>
             <label className="f"><span>O.R. date</span><input type="date" value={doc.orDate} onChange={(e) => setDoc({ ...doc, orDate: e.target.value })} /></label>
           </div>
           <div className="row">
             <button className="primary" disabled={busy} onClick={download}><FileSpreadsheet size={16} /> Download (.xlsx)</button>
+            <button disabled={busy} onClick={downloadWord}><FileText size={16} /> Download (Word)</button>
             <button onClick={printDoc}><Printer size={16} /> Print / Save as PDF</button>
             <span className="small">{controlNo ? <>Released as <b>{controlNo}</b></> : <span className="muted">A control number is given when you print or download.</span>}</span>
           </div>

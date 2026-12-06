@@ -4,11 +4,11 @@ import { srDate, srName, sortRows } from '@/lib/servicerecord';
 import { longDate } from '@/lib/hr';
 
 // The Service Record as printed: HRMO letterhead + the layout of the HRMO template
-export default function ServiceRecordDoc({ emp, rows, date, sigName, sigPos, controlNo, orNo, orDate }) {
+export default function ServiceRecordDoc({ emp, rows, date, sigName, sigPos, controlNo, orNo, orDate, paper }) {
   const n = srName(emp);
   const lines = sortRows(rows);
   return (
-    <LetterheadPage>
+    <LetterheadPage paper={paper}>
       <div className="sr-doc">
         <ControlNo no={controlNo} />
         <div className="title" style={{ marginBottom: 0 }}>Service Record</div>

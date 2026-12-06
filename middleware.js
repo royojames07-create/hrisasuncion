@@ -19,7 +19,7 @@ export async function middleware(req) {
     if (pathname === '/api/logout' || pathname === '/api/account') return NextResponse.next();
     const m = pathname.match(/^\/api\/data\/([^/]+)/);
     if (m) return (req.method === 'GET' ? canRead(s.role, m[1]) : canWrite(s.role, m[1])) ? NextResponse.next() : deny();
-    if (pathname.startsWith('/api/import') || pathname.startsWith('/api/releases')) return ['admin', 'records'].includes(s.role) ? NextResponse.next() : deny();
+    if (pathname.startsWith('/api/import') || pathname.startsWith('/api/releases') || pathname.startsWith('/api/netpay')) return ['admin', 'records'].includes(s.role) ? NextResponse.next() : deny();
     return s.role === 'admin' ? NextResponse.next() : deny(); // user accounts, migrations
   }
   if (!canOpen(s.role, pathname)) {

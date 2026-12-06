@@ -7,6 +7,7 @@ import * as hr from '@/lib/hr';
 import ServiceRecordDoc from '@/components/ServiceRecordDoc';
 import CoeDoc from '@/components/CoeDoc';
 import CoecDoc, { COMP_ROWS, defaultComp } from '@/components/CoecDoc';
+import NthpDoc from '@/components/NthpDoc';
 import { rowsFromRecord } from '@/lib/servicerecord';
 import { downloadServiceRecordXlsx } from '@/lib/srxlsx';
 import { useRelease } from '@/lib/releases';
@@ -36,8 +37,17 @@ export default function Certificates() {
   const e = employees.find((x) => x.id === id);
   const [o, setO] = useState({ kind: 'Certificate of Employment', purpose: 'whatever legitimate purpose it may serve best', character: 'Yes', allowances: 'Yes', monthly: '', from: '', date: hr.todayISO(), salary: 'Yes', sigName: '', sigPos: '', orNo: '', orDate: '', paper: 'a4' });
   useEffect(() => { if (!loading) setO((x) => ({ ...x, sigName: x.sigName || settings.certSignatoryName, sigPos: x.sigPos || settings.certSignatoryPosition })); }, [loading, settings]);
-  const set = (k) => (ev) => setO({ ...o, [k]: ev.target.value, ...(k === 'kind' && ev.target.value === 'Certificate of Employment with Compensation' && o.purpose === 'whatever legitimate purpose it may serve best' ? { purpose: 'whatever legal purpose it may serve' } : {}), ...(k === 'kind' && ev.target.value === 'Certificate of Employment' && o.purpose === 'whatever legal purpose it may serve' ? { purpose: 'whatever legitimate purpose it may serve best' } : {}) });
+  const set = (k) => (ev) => setO({ ...o, [k]: ev.target.value, ...(k === 'kind' && ev.target.value === 'Certificate of Employment with Compensation' && o.purpose === 'whatever legitimate purpose it may serve best' ? { purpose: 'whatever legal purpose it may serve' } : {}), ...(k === 'kind' && ev.target.value === 'Certificate of Employment' && o.purpose === 'whatever legal purpose it may serve' ? { purpose: 'whatever legitimate purpose it may serve best' } : {}), ...(k === 'kind' && ev.target.value === 'Certification of Net Take-Home Pay' && /^whatever/.test(o.purpose) ? { purpose: 'bank loan application' } : {}) });
   const [comp, setComp] = useState({});
+  // Net take-home pay: this employee's lines in a payroll period
+  const [netpay, setNetpay] = useState(null);
+  const [payPeriod, setPayPeriod] = useState('');
+  useEffect(() => {
+    if (!e || o.kind !== 'Certification of Net Take-Home Pay') return;
+    let off = false;
+    fetch(`/api/netpay?employeeId=${encodeURIComponent(e.id)}&period=${encodeURIComponent(payPeriod)}`, { cache: 'no-store' }).then((r) => r.json()).then((d) => { if (!off) setNetpay(d); }).catch(() => {});
+    return () => { off = true; };
+  }, [e && e.id, o.kind, payPeriod]); // eslint-disable-line react-hooks/exhaustive-deps
   // allowances are encoded for each request, starting from what the employee record has
   useEffect(() => { if (e) { setComp(defaultComp(e)); setO((x) => ({ ...x, rata: e.rata || '', mobile: e.mobileAllowance || '', magna: e.magnaCarta || '' })); } }, [e && e.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -49,7 +59,7 @@ export default function Certificates() {
 
   // Every printed or downloaded document is recorded with the next control number; printing the same
   // document again (same employee, type, date and O.R.) keeps its number.
-  const relKey = [o.kind, id, o.date, o.orNo, o.orDate, o.kind === 'Service Record' ? '' : o.purpose, o.rata, o.mobile, o.magna, o.kind === 'Certificate of Employment with Compensation' ? JSON.stringify(comp) : ''].join('|');
+  const relKey = [o.kind, id, o.date, o.orNo, o.orDate, o.kind === 'Service Record' ? '' : o.purpose, o.rata, o.mobile, o.magna, o.kind === 'Certificate of Employment with Compensation' ? JSON.stringify(comp) : '', o.kind === 'Certification of Net Take-Home Pay' && netpay && netpay.period ? `${netpay.period.id}:${netpay.net}` : ''].join('|');
   const { controlNo, release: rec } = useRelease(relKey);
   const release = (format) => rec({ type: o.kind, employeeId: e.id, employee: e.name, orNo: o.orNo, orDate: o.orDate, issuedOn: o.date, purpose: o.kind === 'Service Record' ? '' : o.purpose, format, signatory: o.sigName });
   async function printDoc() {
@@ -67,9 +77,13 @@ export default function Certificates() {
       <PageHead title="Certificates" sub="Choose the certificate and the employee, check the preview, then click Print (choose “Save as PDF” in the print window for a PDF copy)." />
       <div className="card noprint">
         <div className="fields">
-          <label className="f"><span>Certificate</span><select value={o.kind} onChange={set('kind')}><option>Certificate of Employment</option><option>Certificate of Employment with Compensation</option><option>Service Record</option></select></label>
+          <label className="f"><span>Certificate</span><select value={o.kind} onChange={set('kind')}><option>Certificate of Employment</option><option>Certificate of Employment with Compensation</option><option>Certification of Net Take-Home Pay</option><option>Service Record</option></select></label>
           <label className="f" style={{ gridColumn: 'span 2' }}><span>Employee</span><EmpPicker employees={employees} value={id} onPick={(x) => router.replace(`/certificates?id=${x.id}`)} /></label>
           <label className="f"><span>Date issued</span><input type="date" value={o.date} onChange={set('date')} /></label>
+          {o.kind === 'Certification of Net Take-Home Pay' && <>
+            <label className="f" style={{ gridColumn: 'span 2' }}><span>Purpose (“…upon the request of the employee for …”)</span><input list="coe-purposes" value={o.purpose} onChange={set('purpose')} /></label>
+            <label className="f"><span>Payroll period</span><select value={payPeriod || (netpay && netpay.period ? netpay.period.id : '')} onChange={(ev) => setPayPeriod(ev.target.value)}>{(netpay && netpay.periods || []).map((p) => <option key={p.id} value={p.id}>{p.label}{p.status === 'final' ? '' : ' (draft)'}</option>)}{!(netpay && netpay.periods && netpay.periods.length) && <option value="">No payroll yet</option>}</select></label>
+          </>}
           {o.kind === 'Certificate of Employment with Compensation' && <>
             <label className="f" style={{ gridColumn: 'span 2' }}><span>Purpose (“…issued upon the request of … for …”)</span><input list="coe-purposes" value={o.purpose} onChange={set('purpose')} /></label>
             <label className="f"><span>Employed since (blank = date of employment)</span><input type="date" value={o.from} onChange={set('from')} /></label>
@@ -104,7 +118,7 @@ export default function Certificates() {
           </table><p className="small muted" style={{ margin: '4px 0 0' }}>Filled in from the employee record (basic salary, PERA, RATA, Magna Carta and mobile allowance in Encoding); mid-year and year-end bonuses = one month's basic salary; cash gift ₱5,000; clothing allowance ₱7,000. Change any amount or untick a row to leave it out.</p></div>
         )}
         <div className="row">
-          <button className="primary" disabled={!e} onClick={printDoc}>Print / Save as PDF</button>
+          <button className="primary" disabled={!e || (o.kind === 'Certification of Net Take-Home Pay' && !(netpay && netpay.period))} onClick={printDoc}>Print / Save as PDF</button>
           {o.kind === 'Service Record' && e && <button onClick={() => attempt(async () => { const c = await release('Excel'); await downloadServiceRecordXlsx({ emp: e, rows: srRows, settings, date: o.date, sigName: o.sigName, sigPos: o.sigPos, controlNo: c, orNo: o.orNo, orDate: o.orDate, paper: o.paper }); return true; }, 'Service Record downloaded.')}>Download (.xlsx)</button>}
           {o.kind === 'Service Record' && e && <button onClick={() => attempt(async () => { const c = await release('Word'); await downloadServiceRecordDocx({ emp: e, rows: srRows, date: o.date, sigName: o.sigName, sigPos: o.sigPos, controlNo: c, orNo: o.orNo, orDate: o.orDate, paper: o.paper }); return true; }, 'Service Record downloaded as Word.')}>Download (Word)</button>}
           {e && <span className="small">{controlNo ? <>Released as <b>{controlNo}</b></> : <span className="muted">A control number is given when you print or download.</span>}</span>}
@@ -115,6 +129,7 @@ export default function Certificates() {
       {!e && <div className="note noprint">Pick an employee to see the certificate.</div>}
 
       {e && o.kind === 'Certificate of Employment' && <CoeDoc e={e} o={o} settings={settings} controlNo={controlNo} />}
+      {e && o.kind === 'Certification of Net Take-Home Pay' && <NthpDoc e={e} o={o} settings={settings} controlNo={controlNo} pay={netpay} />}
       {e && o.kind === 'Certificate of Employment with Compensation' && <CoecDoc e={e} o={{ ...o, comp }} settings={settings} controlNo={controlNo} />}
 
       {e && o.kind === 'Service Record' && <ServiceRecordDoc emp={e} rows={srRows} date={o.date} sigName={o.sigName} sigPos={o.sigPos} controlNo={controlNo} orNo={o.orNo} orDate={o.orDate} paper={o.paper} />}

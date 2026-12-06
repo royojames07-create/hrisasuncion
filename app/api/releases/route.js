@@ -4,7 +4,7 @@ import { activeSession, log } from '@/lib/server';
 
 export const dynamic = 'force-dynamic';
 const OK = ['admin', 'records'];
-const SERIES = { 'Service Record': 'SR', 'Certificate of Employment': 'COE', 'Certificate of Employment with Compensation': 'COEC' };
+const SERIES = { 'Service Record': 'SR', 'Certificate of Employment': 'COE', 'Certificate of Employment with Compensation': 'COEC', 'Certification of Net Take-Home Pay': 'NTHP' };
 
 // Released documents (certificates, service records): each release gets the next control number of the year.
 export async function GET() {

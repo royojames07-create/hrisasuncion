@@ -422,3 +422,4 @@ details.more > summary { cursor: pointer; color: var(--brand); font-weight: 600;
 /* Report Builder: Verdana 12 pt */
 .rep-doc, .rep-doc .title, .rep-doc table, .rep-doc th, .rep-doc td, .rep-doc .sigs, .rep-doc .sigs * { font-family: Verdana, Geneva, 'DejaVu Sans', sans-serif !important; font-size: 12pt; }
 .rep-doc .title { font-size: 14pt; }
+.lh-body .coec-table tr.net td { background: #dbeaf7; }

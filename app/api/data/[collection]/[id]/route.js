@@ -16,7 +16,8 @@ export async function PUT(req, { params }) {
   const body = await req.json();
   const before = await store.get(c, params.id);
   const saved = await store.put(c, params.id, body.data || {});
-  await logChange(c, before, saved);
+  // payroll periods are saved on every cell edit: logging each save would flood the Change Log
+  if (!c.startsWith('payroll')) await logChange(c, before, saved);
   return NextResponse.json(saved);
 }
 

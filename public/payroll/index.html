@@ -1,0 +1,1052 @@
+<!doctype html><html data-theme="light"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Payroll · HRIS Asuncion</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: sticky header + tab bar over a single working column; the encoding grid scrolls inside its own frame. */
+:root{
+  --bg:#f3f4f1; --surface:#ffffff; --sunk:#eceee9; --ink:#1a211e; --muted:#5c6762; --line:#d9ddd7; --line-strong:#b9bfb8;
+  --accent:#27477a; --accent-ink:#ffffff; --accent-soft:#e3e9f4; --gov:#6f5a1c; --gov-soft:#f6efd9;
+  --ok:#2f6b3b; --ok-soft:#e2efe3; --warn:#94600c; --warn-soft:#f8ecd3; --bad:#9a2f2a; --bad-soft:#f6e1df;
+  --font-ui:"Public Sans",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  --font-num:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Consolas,monospace;
+  --r:6px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#121614; --surface:#1a1f1d; --sunk:#151917; --ink:#e5eae7; --muted:#9aa5a0; --line:#2c3431; --line-strong:#414b47;
+  --accent:#93b2e8; --accent-ink:#0f1a2c; --accent-soft:#1f2a3d; --gov:#dcc07a; --gov-soft:#2b2617;
+  --ok:#8cc79a; --ok-soft:#1b2a1f; --warn:#e6b45e; --warn-soft:#2d2414; --bad:#ec9a93; --bad-soft:#2e1b1a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121614; --surface:#1a1f1d; --sunk:#151917; --ink:#e5eae7; --muted:#9aa5a0; --line:#2c3431; --line-strong:#414b47;
+  --accent:#93b2e8; --accent-ink:#0f1a2c; --accent-soft:#1f2a3d; --gov:#dcc07a; --gov-soft:#2b2617;
+  --ok:#8cc79a; --ok-soft:#1b2a1f; --warn:#e6b45e; --warn-soft:#2d2414; --bad:#ec9a93; --bad-soft:#2e1b1a; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-ui);font-size:14px;line-height:1.45}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--surface)}
+button,input,select,textarea{font:inherit;color:inherit}
+.num,td.n,.n{font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:12.5px}
+h1,h2,h3{text-wrap:balance;margin:0}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
+.top-in{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto;min-width:0}
+.seal{display:none;width:34px;height:34px;border-radius:50%;border:2px solid var(--accent);display:grid;place-items:center;font-weight:700;font-size:11px;color:var(--accent);letter-spacing:.04em;flex:none}
+.brand b{display:block;font-size:15px;letter-spacing:.01em}
+.brand span{display:block;font-size:12px;color:var(--muted)}
+.period-pick{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.period-pick label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.tabs{display:flex;gap:2px;overflow-x:auto;padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px));scrollbar-width:none}
+.tabs button{border:0;background:none;padding:9px 12px 10px;font-weight:600;font-size:13.5px;color:var(--muted);border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap}
+.tabs button[aria-current="page"]{color:var(--accent);border-bottom-color:var(--accent)}
+main{padding-block:18px 60px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));max-width:1500px;margin:0 auto}
+select,input[type=text],input[type=number],input[type=month],textarea{background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--r);padding:6px 9px;min-height:34px}
+textarea{width:100%;min-height:60px}
+input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line-strong);background:var(--surface);border-radius:var(--r);padding:6px 12px;min-height:34px;cursor:pointer;font-weight:600;font-size:13px;white-space:nowrap}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.ghost{border-color:transparent;background:none}
+.btn.danger{color:var(--bad)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.sm{min-height:28px;padding:3px 9px;font-size:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.spread{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.pill{display:inline-flex;align-items:center;gap:5px;border-radius:99px;padding:2px 9px;font-size:11.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase}
+.pill.draft{background:var(--warn-soft);color:var(--warn)}
+.pill.final{background:var(--ok-soft);color:var(--ok)}
+.pill.gov{background:var(--gov-soft);color:var(--gov)}
+.muted{color:var(--muted)}
+.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:600}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.panel-h{padding:14px 16px;border-bottom:1px solid var(--line)}
+.panel-b{padding:14px 16px}
+.stack{display:flex;flex-direction:column;gap:16px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.stat{background:var(--surface);padding:12px 14px;min-width:0}
+.stat .v{font-family:var(--font-num);font-size:clamp(15px,3.6vw,19px);font-weight:500;margin-top:2px;white-space:nowrap}
+.stat .s{font-size:12px;color:var(--muted)}
+.tbl-wrap{overflow-x:auto;min-width:0}
+table.t{border-collapse:collapse;width:100%;font-size:13px}
+table.t th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;text-align:left;padding:8px 10px;border-bottom:1px solid var(--line-strong);white-space:nowrap}
+table.t td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+table.t th.n,table.t td.n{text-align:right}
+table.t tfoot td{font-weight:700;border-top:1px solid var(--line-strong);border-bottom:0}
+table.t tr:hover td{background:var(--sunk)}
+.linkish{background:none;border:0;padding:0;color:var(--accent);font-weight:600;cursor:pointer;text-align:left}
+/* encoding grid */
+.grid-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line-strong);background:var(--surface);border-radius:99px;padding:4px 11px;font-size:12.5px;font-weight:600;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.grid-wrap{overflow:auto;max-height:calc(100vh - 230px);min-height:300px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+table.grid{border-collapse:separate;border-spacing:0;font-size:12.5px}
+table.grid th{position:sticky;top:0;z-index:3;background:var(--sunk);font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700;padding:7px 6px;border-bottom:1px solid var(--line-strong);border-right:1px solid var(--line);text-align:right;vertical-align:bottom;min-width:96px;line-height:1.2}
+table.grid th.grp-GOV,table.grid th.grp-TAX{color:var(--gov)}
+table.grid td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:0;height:38px;background:var(--surface)}
+table.grid .sticky{position:sticky;left:0;z-index:2;text-align:left;min-width:220px;max-width:260px;padding:5px 10px;box-shadow:1px 0 0 var(--line-strong)}
+table.grid th.sticky{z-index:4}
+table.grid td.sticky small{display:block;color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+table.grid td.sticky .linkish{font-size:12.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+table.grid input{width:100%;min-width:92px;height:37px;border:0;border-radius:0;background:transparent;text-align:right;padding:0 7px;font-family:var(--font-num);font-size:12.5px}
+table.grid input:focus{background:var(--accent-soft);outline:2px solid var(--accent);outline-offset:-2px}
+table.grid input.manual{color:var(--warn);font-weight:600}
+table.grid input:disabled{color:var(--ink);-webkit-text-fill-color:var(--ink)}
+table.grid td.calc{text-align:right;padding:0 8px;font-family:var(--font-num);color:var(--muted);white-space:nowrap}
+table.grid td.calc.net{color:var(--ink);font-weight:600;background:var(--accent-soft)}
+table.grid td.calc.neg{color:var(--bad);background:var(--bad-soft)}
+table.grid tfoot td{position:sticky;bottom:0;background:var(--sunk);font-weight:700;color:var(--ink);text-align:right;padding:0 8px;font-family:var(--font-num);z-index:2;border-top:1px solid var(--line-strong)}
+table.grid tfoot td.sticky{z-index:3}
+table.grid .adjbtn{width:100%;height:37px;border:0;background:none;text-align:right;padding:0 8px;font-family:var(--font-num);cursor:pointer;color:var(--accent)}
+table.grid tr.sec td{background:var(--sunk);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);height:26px;padding:0 10px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+/* forms */
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px 14px}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field>span{font-size:12px;font-weight:600;color:var(--muted)}
+.field input,.field select{width:100%}
+.check{display:inline-flex;gap:7px;align-items:center;font-size:13px;cursor:pointer}
+fieldset{border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:0;min-width:0}
+legend{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);padding:0 6px}
+.ded-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px 12px}
+.ded-grid label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted);min-width:0}
+.ded-grid input{text-align:right;font-family:var(--font-num);width:100%}
+.ded-grid input.manual{border-color:var(--warn);color:var(--warn)}
+/* modal */
+.modal{position:fixed;inset:0;z-index:50;background:color-mix(in srgb,var(--ink) 40%,transparent);display:flex;justify-content:center;align-items:flex-start;padding:max(20px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 20px max(12px,env(safe-area-inset-left,0px));overflow-y:auto}
+.modal[hidden],#toast[hidden]{display:none}
+.modal-card{background:var(--surface);border-radius:10px;width:min(980px,100%);border:1px solid var(--line);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.modal-card.narrow{width:min(560px,100%)}
+.modal-h{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;padding:16px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface);border-radius:10px 10px 0 0;z-index:2}
+.modal-b{padding:16px 18px;display:flex;flex-direction:column;gap:14px}
+.modal-f{padding:12px 18px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.sumbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.sumbar div{background:var(--sunk);border-radius:6px;padding:8px 10px}
+.sumbar b{display:block;font-family:var(--font-num);font-size:15px}
+.sumbar span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:8px;font-size:13px;z-index:60;max-width:calc(100% - 32px)}
+.empty{padding:48px 20px;text-align:center;color:var(--muted)}
+.empty h2{color:var(--ink);font-size:18px;margin-bottom:6px}
+/* reports */
+.rep-layout{display:grid;grid-template-columns:280px minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:900px){.rep-layout{grid-template-columns:minmax(0,1fr)}}
+.rep-side{display:flex;flex-direction:column;gap:12px}
+.rep-types{display:flex;flex-direction:column;gap:4px}
+.rep-types button{text-align:left;border:1px solid transparent;background:none;border-radius:6px;padding:8px 10px;cursor:pointer}
+.rep-types button b{display:block;font-size:13.5px}
+.rep-types button span{display:block;font-size:12px;color:var(--muted)}
+.rep-types button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+.preview-frame{background:var(--sunk);border:1px solid var(--line);border-radius:8px;overflow:auto;max-height:calc(100vh - 200px);min-height:420px;padding:16px}
+.setup-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:16px}
+.mini-in{width:100%;min-width:80px}
+.ro{opacity:.8}
+.banner{border:1px solid var(--warn);background:var(--warn-soft);color:var(--warn);border-radius:8px;padding:9px 12px;font-size:13px}
+@media (max-width:640px){.brand span{display:none}.grid-wrap{max-height:none}}
+@media (prefers-reduced-motion:no-preference){.btn,.chip,.tabs button{transition:border-color .15s,background .15s,color .15s}}
+</style>
+
+<div class="top">
+  <div class="top-in">
+    <div class="brand"><div class="seal" aria-hidden="true">LGU</div><div><b id="lguName">Payroll System</b><span id="lguSub">Municipal Government of Asuncion · HRMO</span></div></div>
+    <div class="period-pick">
+      <label for="periodSel">Payroll period</label>
+      <select id="periodSel" aria-label="Payroll period"><option>Loading…</option></select>
+      <span id="periodPill"></span>
+      <button class="btn sm" data-act="new-period" id="newPeriodBtn">+ New period</button>
+    </div>
+  </div>
+  <nav class="tabs" aria-label="Sections">
+    <button data-view="overview">Overview</button>
+    <button data-view="encode">Encode deductions</button>
+    <button data-view="employees">Employees</button>
+    <button data-view="scheduled">Scheduled deductions</button>
+    <button data-view="reports">Print payroll &amp; payslips</button>
+    <button data-view="setup">Setup</button>
+  </nav>
+</div>
+<main id="main"><div class="empty"><h2>Loading payroll records…</h2><p>Employees, deductions and payroll periods will appear here.</p></div></main>
+<div id="modal" class="modal" hidden><div class="modal-card" id="modalCard" role="dialog" aria-modal="true"></div></div>
+<div id="toast" hidden></div>
+
+<script src="/payroll/bridge.js"></script>
+<script>
+"use strict";
+/* ---------- utilities ---------- */
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const r2=x=>Math.floor((+x||0)*100+0.5+1e-7)/100;
+const fmt=n=>(+n||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtB=n=>Math.abs(+n||0)<0.005?"":fmt(n);
+const parseNum=s=>{if(s==null)return null;const t=String(s).replace(/[,₱\s]/g,"");if(t==="")return 0;const v=Number(t);return isFinite(v)?r2(v):null};
+const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const MAB=["Jan.","Feb.","Mar.","Apr.","May","Jun.","Jul.","Aug.","Sept.","Oct.","Nov.","Dec."];
+const lastDay=(y,m)=>new Date(y,m,0).getDate();
+const ls={get(k,d){try{const v=localStorage.getItem("lgupay:"+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem("lgupay:"+k,JSON.stringify(v))}catch{}}};
+function toast(msg){const t=$("#toast");t.textContent=msg;t.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>t.hidden=true,2800)}
+function words(n){
+  const a=["","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Eleven","Twelve","Thirteen","Fourteen","Fifteen","Sixteen","Seventeen","Eighteen","Nineteen"];
+  const b=["","","Twenty","Thirty","Forty","Fifty","Sixty","Seventy","Eighty","Ninety"];
+  const h=x=>{let s="";if(x>=100){s+=a[Math.floor(x/100)]+" Hundred";x%=100;if(x)s+=" "}if(x>=20){s+=b[Math.floor(x/10)];if(x%10)s+="-"+a[x%10]}else if(x)s+=a[x];return s};
+  n=r2(n);let p=Math.floor(n),c=Math.round((n-p)*100);if(p===0&&c===0)return"Zero Pesos";
+  const parts=[];[[1e9,"Billion"],[1e6,"Million"],[1e3,"Thousand"],[1,""]].forEach(([d,w])=>{const q=Math.floor(p/d);if(q){parts.push(h(q)+(w?" "+w:""));p%=d}});
+  return (parts.join(" ")||"Zero")+" Pesos"+(c?" and "+String(c).padStart(2,"0")+"/100":" Only");
+}
+
+/* ---------- constants ---------- */
+const MAND=["GSIS_PS","HDMF_PS","PHIC_PS"];
+const GOVC=["GSIS_GS","GSIS_ECC","HDMF_GS","PHIC_GS"];
+const GOV_LABEL={GSIS_GS:"GSIS L/R (Gov't)",GSIS_ECC:"ECC (Gov't)",HDMF_GS:"Pag-IBIG (Gov't)",PHIC_GS:"PhilHealth (Gov't)"};
+const GROUPS={GOV:"Government contributions",TAX:"Tax",GSIS:"GSIS loans",HDMF:"Pag-IBIG loans & savings",LOAN:"Banks, coops & lenders",OTHER:"Other deductions"};
+const PAPERS={long:{n:"Long bond 8.5 × 13 in",w:"8.5in",h:"13in"},legal:{n:"Legal 8.5 × 14 in",w:"8.5in",h:"14in"},a4:{n:"A4",w:"210mm",h:"297mm"},letter:{n:"Letter 8.5 × 11 in",w:"8.5in",h:"11in"}};
+
+/* ---------- state ---------- */
+const S={db:null,user:null,dl:null,canWrite:true,settings:null,catalog:null,depts:[],periodsIdx:null,emps:{},empsLoaded:false,
+  periodId:ls.get("period",null),period:null,view:"overview",dept:ls.get("dept","ALL"),search:"",recurring:ls.get("recurring",true),
+  rep:{type:"payroll",dept:"ALL",paper:"long",perPage:2,emp:"ALL",code:"ALL",zoom:ls.get("zoom",0.7)},unsubPeriod:null,slow:false,noDb:false,gridKey:""};
+
+const dedMap=()=>Object.fromEntries((S.catalog?.deductions||[]).map(d=>[d.code,d]));
+const earnMap=()=>Object.fromEntries((S.catalog?.earnings||[]).map(d=>[d.code,d]));
+const deptMap=()=>Object.fromEntries(S.depts.map(d=>[d.code,d]));
+const dedOrder=()=>{const m=dedMap();return c=>(m[c]?.order??999)};
+const locked=()=>!S.period||S.period.status==="final"||!S.canWrite;
+
+/* ---------- computations ---------- */
+function autoMand(rate){
+  const R=S.settings?.rates||{};rate=+rate||0;
+  const base=Math.min(Math.max(rate,+R.phicFloor||10000),+R.phicCeil||100000);
+  const tot=r2(base*(+R.phicRate||5)/100),ps=r2(tot/2);
+  return {GSIS_PS:r2(rate*(+R.gsisPS||9)/100),GSIS_GS:r2(rate*(+R.gsisGS||12)/100),GSIS_ECC:+(R.ecc??100),HDMF_PS:+(R.hdmfPS??200),HDMF_GS:+(R.hdmfGS??200),PHIC_PS:ps,PHIC_GS:r2(tot-ps)};
+}
+function mandPatch(e){const a=autoMand(e.rate),ded={},gov={},man=e.manual||{};
+  MAND.forEach(k=>{if(!man[k])ded[k]=a[k]});GOVC.forEach(k=>{if(!man[k])gov[k]=a[k]});return {ded,gov}}
+function totals(e){
+  const em=earnMap();let claims=0,adj=0,ded=0;
+  for(const k in e.claims||{})claims+=+e.claims[k]||0;
+  for(const k in e.adj||{})adj+=(em[k]?.sign??1)*(+e.adj[k]||0);
+  for(const k in e.ded||{})ded+=+e.ded[k]||0;
+  const gross=r2((+e.rate||0)+(+e.pera||0)+claims+adj);ded=r2(ded);const net=r2(gross-ded);
+  const h2=S.settings?.split==="half"?Math.floor(net*50)/100:Math.floor(net/2);
+  let gov=0;for(const k in e.gov||{})gov+=+e.gov[k]||0;
+  return {claims:r2(claims),adj:r2(adj),gross,ded,net,h1:r2(net-h2),h2:r2(h2),gov:r2(gov)};
+}
+function entriesOf(dept){
+  if(!S.period)return[];const dm=deptMap();
+  return Object.entries(S.period.entries||{}).filter(([id,e])=>e&&(dept==="ALL"||e.dept===dept))
+    .map(([id,e])=>({id,e})).sort((x,y)=>((dm[x.e.dept]?.order??99)-(dm[y.e.dept]?.order??99))||((x.e.seq??999)-(y.e.seq??999))||String(x.e.name).localeCompare(y.e.name));
+}
+function sumBy(list){const o={rate:0,pera:0,claims:0,adj:0,gross:0,ded:0,net:0,h1:0,h2:0,gov:0,codes:{},govc:{}};
+  list.forEach(({e})=>{const t=totals(e);["claims","adj","gross","ded","net","h1","h2","gov"].forEach(k=>o[k]+=t[k]);o.rate+=+e.rate||0;o.pera+=+e.pera||0;
+    for(const k in e.ded||{})o.codes[k]=(o.codes[k]||0)+(+e.ded[k]||0);for(const k in e.gov||{})o.govc[k]=(o.govc[k]||0)+(+e.gov[k]||0)});
+  for(const k in o)if(typeof o[k]==="number")o[k]=r2(o[k]);return o}
+function usedCodes(list){const set=new Set();list.forEach(({e})=>{for(const k in e.ded||{})if(+e.ded[k])set.add(k)});return set}
+function periodLabels(y,m){const ld=lastDay(y,m);return{label:`${MONTHS[m-1]} 1-${ld}, ${y}`,half1:`${MAB[m-1]} 1-15, ${y}`,half2:`${MAB[m-1]} 16-${ld}, ${y}`}}
+
+/* ---------- writes ---------- */
+const chains={};
+function errText(e){const c=e?.code;if(c==="quota_exceeded")return"Storage is full. Remove old periods or employees before adding more.";if(c==="invalid_argument")return"That change was refused. You may have view-only access.";if(c==="resource_exhausted")return"Too many changes at once. Wait a moment and try again.";return"Could not save. Check your connection and try again."}
+function write(path,data,mode="update"){
+  if(!S.db)return Promise.resolve();
+  if(!S.canWrite){toast("You have view-only access to this payroll.");return Promise.resolve()}
+  const p=(chains[path]||Promise.resolve()).then(()=>S.db.doc(path)[mode](data)).catch(err=>{console.error(path,err);toast(errText(err))});
+  chains[path]=p;return p;
+}
+function deepMerge(t,s){for(const k in s){const v=s[k];if(v&&typeof v==="object"&&!Array.isArray(v)){if(!t[k]||typeof t[k]!=="object")t[k]={};deepMerge(t[k],v)}else t[k]=v}return t}
+function patchEntry(id,patch){if(!S.period)return;S.period.entries[id]=deepMerge(S.period.entries[id]||{},JSON.parse(JSON.stringify(patch)));
+  write("periods/"+S.periodId,{entries:{[id]:patch}});refresh()}
+
+/* ---------- boot & subscriptions ---------- */
+async function boot(){
+  bindChrome();
+  if(!window.claude?.use){S.noDb=true;render();return}
+  const db=await window.claude.use("db");
+  if(!db){S.noDb=true;render();return}
+  S.db=db;
+  window.claude.use("user").then(async u=>{S.user=u;if(u){try{const c=await u.can("data.write");if(c===false){S.canWrite=false;render()}}catch{}}});
+  window.claude.use("downloads").then(d=>{S.dl=d});
+  const slowT=setTimeout(()=>{S.slow=true;render()},10000);
+  const onErr=e=>{console.error(e);clearTimeout(slowT);S.slow=true;render()};
+  db.doc("config/settings").onSnapshot(s=>{clearTimeout(slowT);S.slow=false;S.settings=s.exists?s.data():null;S.loadedSettings=true;render()},onErr);
+  db.doc("config/catalog").onSnapshot(s=>{S.catalog=s.exists?s.data():null;render()},onErr);
+  db.doc("config/departments").onSnapshot(s=>{S.depts=(s.exists?(s.data().list||[]):[]).slice().sort((a,b)=>(a.order??99)-(b.order??99));render()},onErr);
+  db.doc("config/periods").onSnapshot(s=>{S.periodsIdx=(s.exists?(s.data().list||[]):[]).slice().sort((a,b)=>b.id.localeCompare(a.id));
+    if(!S.periodId||!S.periodsIdx.some(p=>p.id===S.periodId))selectPeriod(S.periodsIdx[0]?.id||null);else if(!S.unsubPeriod)selectPeriod(S.periodId);render()},onErr);
+  db.collection("employees").onSnapshot(s=>{const o={};s.docs.forEach(d=>{o[d.id]={...d.data(),id:d.id}});S.emps=o;S.empsLoaded=true;render()},onErr);
+}
+function selectPeriod(id){
+  if(S.unsubPeriod){S.unsubPeriod();S.unsubPeriod=null}
+  S.periodId=id;S.period=null;ls.set("period",id);S.gridKey="";
+  if(!id||!S.db){render();return}
+  S.unsubPeriod=S.db.doc("periods/"+id).onSnapshot(s=>{S.period=s.exists?JSON.parse(JSON.stringify(s.data())):null;if(S.period&&!S.period.entries)S.period.entries={};refresh()},e=>{console.error(e);toast("This payroll period could not be loaded.")});
+}
+
+/* ---------- chrome ---------- */
+function bindChrome(){
+  $$(".tabs button").forEach(b=>b.addEventListener("click",()=>go(b.dataset.view)));
+  $("#periodSel").addEventListener("change",e=>{selectPeriod(e.target.value);render()});
+  document.addEventListener("click",onClick);
+  document.addEventListener("change",onChange);
+  document.addEventListener("keydown",onKey);
+  $("#modal").addEventListener("mousedown",e=>{if(e.target.id==="modal")closeModal()});
+  window.addEventListener("hashchange",()=>{const v=location.hash.slice(1);if(v&&v!==S.view)go(v,true)});
+  const v=location.hash.slice(1);if(["overview","encode","employees","scheduled","reports","setup"].includes(v))S.view=v;
+}
+function go(v,fromHash){S.view=v;S.gridKey="";if(!fromHash)try{location.hash=v}catch{}render();window.scrollTo(0,0)}
+function renderChrome(){
+  const st=S.settings;
+  if(st){$("#lguName").textContent=(st.lgu||"Payroll System")+" Payroll";$("#lguSub").textContent=(st.province||"")+" · Human Resource Management Office"}
+  $$(".tabs button").forEach(b=>b.setAttribute("aria-current",b.dataset.view===S.view?"page":"false"));
+  const sel=$("#periodSel");const list=S.periodsIdx||[];
+  const html=list.length?list.map(p=>`<option value="${esc(p.id)}" ${p.id===S.periodId?"selected":""}>${esc(p.label)}</option>`).join(""):`<option value="">No periods yet</option>`;
+  if(sel.innerHTML!==html)sel.innerHTML=html;
+  $("#periodPill").innerHTML=S.period?`<span class="pill ${S.period.status==="final"?"final":"draft"}">${S.period.status==="final"?"Final":"Draft"}</span>`:"";
+  $("#newPeriodBtn").disabled=!S.canWrite||!S.settings;
+}
+function refresh(){ if(S.view==="encode"&&$("#gridBody")&&S.gridKey===gridKey()){updateGrid();renderChrome();updateOpenEntry();return} render();updateOpenEntry() }
+function render(){
+  renderChrome();const m=$("#main");
+  if(S.noDb){m.innerHTML=`<div class="empty"><h2>Open the payroll from the HRIS</h2><p>Go to Payroll in the HRIS menu.</p></div>`;return}
+  if(!S.loadedSettings){m.innerHTML=`<div class="empty"><h2>${S.slow?"Payroll records can't be reached yet":"Loading payroll records…"}</h2><p>${S.slow?"Check your connection. The page keeps trying in the background.":"Employees, deductions and payroll periods will appear here."}</p></div>`;return}
+  if(!S.settings){m.innerHTML=`<div class="empty"><h2>No payroll setup yet</h2><p>Start with the standard LGU setup (GSIS, Pag-IBIG, PhilHealth, withholding tax), then add departments and employees.</p><p><button class="btn primary" data-act="init-defaults">Create standard setup</button> <label class="btn">Restore from the old payroll page’s backup (.json)…<input type="file" accept=".json" hidden onchange="this.files[0]&&window.__restorePayroll(this.files[0]);this.value=''"></label></p></div>`;return}
+  const views={overview:vOverview,encode:vEncode,employees:vEmployees,scheduled:vScheduled,reports:vReports,setup:vSetup};
+  (views[S.view]||vOverview)(m);
+}
+
+/* ---------- OVERVIEW ---------- */
+function vOverview(m){
+  if(!S.period){m.innerHTML=`<div class="empty"><h2>${S.periodsIdx?.length?"Loading period…":"No payroll period yet"}</h2><p>Create the month's payroll. Recurring deductions from each employee's record are filled in automatically.</p>${S.canWrite?`<p><button class="btn primary" data-act="new-period">Create payroll period</button></p>`:""}</div>`;return}
+  const P=S.period,all=entriesOf("ALL"),T=sumBy(all),dm=deptMap();
+  const missing=Object.values(S.emps).filter(x=>x.active!==false&&!P.entries[x.id]).length;
+  const neg=all.filter(({e})=>totals(e).net<0);
+  const rows=S.depts.map(d=>{const l=entriesOf(d.code);if(!l.length)return"";const t=sumBy(l);
+    return `<tr><td><b>${esc(d.code)}</b><br><span class="muted">${esc(d.name)}</span></td><td class="n">${l.length}</td><td class="n">${fmt(t.gross)}</td><td class="n">${fmt(t.ded)}</td><td class="n"><b>${fmt(t.net)}</b></td><td class="n">${fmt(t.gov)}</td>
+    <td><div class="row"><button class="btn sm" data-act="goto-encode" data-dept="${esc(d.code)}">Encode</button><button class="btn sm" data-act="goto-report" data-type="payroll" data-dept="${esc(d.code)}">Payroll</button><button class="btn sm" data-act="goto-report" data-type="payslip" data-dept="${esc(d.code)}">Payslips</button></div></td></tr>`}).join("");
+  const others=all.filter(({e})=>!dm[e.dept]);
+  m.innerHTML=`<div class="stack">
+  <div class="spread"><div><div class="eyebrow">General payroll · Fund: ${esc(P.fund||"GENERAL")}</div><h1 style="font-size:24px;margin-top:2px">${esc(P.label)}</h1><div class="muted">1st payout ${esc(P.half1)} · 2nd payout ${esc(P.half2)}</div></div>
+   <div class="row">${S.canWrite?`<button class="btn" data-act="edit-period">Period details</button>
+   ${P.status==="final"?`<button class="btn" data-act="reopen">Reopen for editing</button>`:`<button class="btn" data-act="recompute-all">Recompute contributions</button><button class="btn primary" data-act="finalize">Mark as final</button>`}`:""}</div></div>
+  ${!S.canWrite?`<div class="banner">You have view-only access. You can read and print payrolls, but not change them.</div>`:""}
+  ${(()=>{const nx=defaultStart(),st=allSched().filter(x=>x.s.start===nx);return st.length?`<div class="banner spread" style="border-color:var(--accent);background:var(--accent-soft);color:var(--accent)"><span>${st.length} scheduled deduction${st.length>1?"s":""} start in ${esc(ymLabel(nx))} (₱${fmt(st.reduce((t,x)=>t+schedAmt(x.s,nx),0))}).</span><button class="btn sm" data-act="goto-sched">Review</button></div>`:""})()}
+  ${missing&&P.status!=="final"?`<div class="banner spread"><span>${missing} active employee${missing>1?"s are":" is"} not yet in this payroll.</span><button class="btn sm" data-act="sync-emps">Add them now</button></div>`:""}
+  ${neg.length?`<div class="banner" style="border-color:var(--bad);background:var(--bad-soft);color:var(--bad)">Negative net pay: ${neg.map(x=>esc(x.e.name)).join(", ")}. Reduce or defer a deduction before printing.</div>`:""}
+  <div class="stats">
+   <div class="stat"><div class="eyebrow">Employees</div><div class="v">${all.length}</div><div class="s">${S.depts.filter(d=>entriesOf(d.code).length).length} offices</div></div>
+   <div class="stat"><div class="eyebrow">Gross amount</div><div class="v">₱${fmt(T.gross)}</div><div class="s">Basic ${fmt(T.rate)} · PERA ${fmt(T.pera)}</div></div>
+   <div class="stat"><div class="eyebrow">Total deductions</div><div class="v">₱${fmt(T.ded)}</div><div class="s">W/Tax ${fmt(T.codes.WTAX||0)}</div></div>
+   <div class="stat"><div class="eyebrow">Net amount due</div><div class="v">₱${fmt(T.net)}</div><div class="s">${esc(P.half1)} ${fmt(T.h1)}</div></div>
+   <div class="stat"><div class="eyebrow">Gov't share (LGU)</div><div class="v">₱${fmt(T.gov)}</div><div class="s">GSIS, ECC, Pag-IBIG, PhilHealth</div></div>
+  </div>
+  <div class="panel"><div class="panel-h spread"><h2 style="font-size:16px">By office</h2><span class="muted" style="font-size:12px">Net = gross − personal deductions. Gov't share is the LGU's counterpart, not deducted.</span></div>
+   <div class="tbl-wrap"><table class="t"><thead><tr><th>Office</th><th class="n">Emp.</th><th class="n">Gross</th><th class="n">Deductions</th><th class="n">Net pay</th><th class="n">Gov't share</th><th></th></tr></thead>
+   <tbody>${rows}${others.length?`<tr><td colspan="7" class="muted">${others.length} entr${others.length>1?"ies have":"y has"} an office code not in Setup.</td></tr>`:""}</tbody>
+   <tfoot><tr><td>Total</td><td class="n">${all.length}</td><td class="n">${fmt(T.gross)}</td><td class="n">${fmt(T.ded)}</td><td class="n">${fmt(T.net)}</td><td class="n">${fmt(T.gov)}</td><td></td></tr></tfoot></table></div></div>
+  </div>`;
+}
+
+/* ---------- ENCODE GRID ---------- */
+function gridCols(){
+  const list=entriesOf(S.dept),used=usedCodes(list),extra=ls.get("cols:"+S.dept,[]),dmp=dedMap();
+  const set=new Set([...MAND,"WTAX",...used,...extra.filter(c=>dmp[c])]);
+  const o=dedOrder();return [...set].sort((a,b)=>o(a)-o(b));
+}
+function gridKey(){const l=entriesOf(S.dept).filter(x=>matchSearch(x.e));return [S.periodId,S.dept,S.search,locked(),gridCols().join(","),l.map(x=>x.id).join(",")].join("|")}
+function matchSearch(e){const q=S.search.trim().toLowerCase();return !q||String(e.name).toLowerCase().includes(q)||String(e.position).toLowerCase().includes(q)}
+function vEncode(m){
+  if(!S.period){vOverview(m);return}
+  if(S.dept!=="ALL"&&!S.depts.some(d=>d.code===S.dept))S.dept="ALL";
+  const cols=gridCols(),dmp=dedMap(),lk=locked();
+  const avail=(S.catalog?.deductions||[]).filter(d=>d.active!==false&&!cols.includes(d.code));
+  const list=entriesOf(S.dept).filter(x=>matchSearch(x.e));
+  let lastDept=null,body="";
+  list.forEach(({id,e})=>{
+    if(S.dept==="ALL"&&e.dept!==lastDept){lastDept=e.dept;body+=`<tr class="sec"><td class="sticky">${esc(e.dept)}</td><td colspan="${cols.length+8}"></td></tr>`}
+    const man=e.manual||{};
+    body+=`<tr data-id="${esc(id)}"><td class="sticky"><button class="linkish" data-act="open-entry" data-id="${esc(id)}" title="Open full details">${esc(e.name)}</button><small>${esc(e.position)}</small></td>
+    <td><input class="num" inputmode="decimal" data-id="${esc(id)}" data-k="rate" aria-label="Rate per month, ${esc(e.name)}" ${lk?"disabled":""}></td>
+    <td><input class="num" inputmode="decimal" data-id="${esc(id)}" data-k="pera" aria-label="PERA, ${esc(e.name)}" ${lk?"disabled":""}></td>
+    <td><button class="adjbtn" data-act="open-entry" data-id="${esc(id)}" data-c="adj" title="Overtime, absences and other claims"></button></td>
+    <td class="calc" data-c="gross"></td>
+    ${cols.map(c=>`<td><input class="num${man[c]?" manual":""}" inputmode="decimal" data-id="${esc(id)}" data-k="ded.${c}" aria-label="${esc(dmp[c]?.name||c)}, ${esc(e.name)}" ${lk?"disabled":""}></td>`).join("")}
+    <td class="calc" data-c="ded"></td><td class="calc net" data-c="net"></td><td class="calc" data-c="h1"></td><td class="calc" data-c="h2"></td></tr>`});
+  m.innerHTML=`<div class="grid-tools">
+    <select id="deptSel" aria-label="Office"><option value="ALL">All offices</option>${S.depts.map(d=>`<option value="${esc(d.code)}" ${d.code===S.dept?"selected":""}>${esc(d.code)} · ${esc(d.name)}</option>`).join("")}</select>
+    <input type="text" id="gridSearch" placeholder="Find employee" value="${esc(S.search)}" aria-label="Find employee" style="width:180px">
+    <select id="addCol" aria-label="Show another deduction column" ${lk?"disabled":""}><option value="">+ Show deduction column…</option>${Object.entries(GROUPS).map(([g,gn])=>{const it=avail.filter(d=>d.group===g);return it.length?`<optgroup label="${esc(gn)}">${it.map(d=>`<option value="${esc(d.code)}">${esc(d.name)}</option>`).join("")}</optgroup>`:""}).join("")}</select>
+    <label class="check" title="When on, amounts you type here also become the employee's standing amount for the next payroll periods."><input type="checkbox" id="recurTog" ${S.recurring?"checked":""}> Carry changes to next months</label>
+    <span class="muted" style="margin-left:auto;font-size:12px">${list.length} employees · ${lk?(S.period.status==="final"?"Final, read only":"Read only"):"Changes save automatically"}</span>
+  </div>
+  <div class="grid-wrap"><table class="grid" id="grid"><thead><tr><th class="sticky">Employee</th><th>Rate per month</th><th>PERA</th><th>Adj. &amp; other claims</th><th>Gross</th>
+  ${cols.map(c=>`<th class="grp-${esc(dmp[c]?.group||"")}" title="${esc(dmp[c]?.name||c)}">${esc(dmp[c]?.short||c)}${MAND.includes(c)?"<br><span style='font-weight:500'>personal</span>":""}</th>`).join("")}
+  <th>Total deductions</th><th>Net pay</th><th>${esc(S.period.half1)}</th><th>${esc(S.period.half2)}</th></tr></thead>
+  <tbody id="gridBody">${body||`<tr><td class="sticky muted">No employees match.</td></tr>`}</tbody>
+  <tfoot><tr id="gridFoot"><td class="sticky" style="text-align:left">Total</td><td data-t="rate"></td><td data-t="pera"></td><td data-t="adjc"></td><td data-t="gross"></td>${cols.map(c=>`<td data-t="c:${c}"></td>`).join("")}<td data-t="ded"></td><td data-t="net"></td><td data-t="h1"></td><td data-t="h2"></td></tr></tfoot></table></div>
+  <div class="legend"><span><i style="background:var(--warn)"></i>Amber contribution = fixed amount, not computed from the rate</span><span>Enter or ↓ moves down a column · click a name for overtime, absences, all deductions and the payslip</span></div>`;
+  S.gridKey=gridKey();updateGrid();
+}
+function updateGrid(){
+  const act=document.activeElement;
+  $$("#gridBody tr[data-id]").forEach(tr=>{const id=tr.dataset.id,e=S.period.entries[id];if(!e)return;const t=totals(e);
+    $$("input[data-k]",tr).forEach(inp=>{if(inp===act)return;const k=inp.dataset.k;let v;if(k.startsWith("ded.")){const c=k.slice(4);v=e.ded?.[c];inp.classList.toggle("manual",!!e.manual?.[c])}else v=e[k];inp.value=fmtB(v)});
+    const ab=$(".adjbtn",tr);ab.textContent=(t.adj||t.claims)?fmt(t.adj+t.claims):"＋";
+    ["gross","ded","net","h1","h2"].forEach(c=>{const td=$(`[data-c="${c}"]`,tr);td.textContent=fmt(t[c]);if(c==="net")td.classList.toggle("neg",t.net<0)})});
+  const list=entriesOf(S.dept).filter(x=>matchSearch(x.e)),T=sumBy(list),f=$("#gridFoot");if(!f)return;
+  const set=(k,v)=>{const td=$(`[data-t="${k}"]`,f);if(td)td.textContent=fmt(v)};
+  set("rate",T.rate);set("pera",T.pera);set("adjc",T.adj+T.claims);["gross","ded","net","h1","h2"].forEach(k=>set(k,T[k]));
+  $$("[data-t^='c:']",f).forEach(td=>td.textContent=fmt(T.codes[td.dataset.t.slice(2)]||0));
+}
+function saveField(id,k,raw){
+  const e=S.period?.entries[id];if(!e||locked())return;
+  if(k==="remarks"){if((e.remarks||"")!==raw)patchEntry(id,{remarks:raw});return}
+  const v=parseNum(raw);if(v==null){toast("Enter a number, like 1,250.00");refresh();return}
+  const [grp,code]=k.split(".");const patch={};
+  if(!code){
+    if((+e[grp]||0)===v)return;patch[grp]=v;
+    if(grp==="rate")deepMerge(patch,mandPatch({...e,rate:v}));
+    if(S.recurring&&S.emps[id])write("employees/"+id,{[grp]:v});
+  }else{
+    const cur=+(e[grp]?.[code]||0);if(cur===v)return;
+    patch[grp]={[code]:v};
+    if(MAND.includes(code)||GOVC.includes(code)){patch.manual={[code]:true};if(S.recurring&&S.emps[id])write("employees/"+id,{overrides:{[code]:v}})}
+    else if(grp==="ded"&&S.recurring&&S.emps[id]){const base=r2(v-empSchedFor(S.emps[id],code,S.periodId));write("employees/"+id,{recurring:{[code]:base>0?{amt:base}:null}})}
+  }
+  patchEntry(id,patch);
+}
+
+/* ---------- ENTRY DRAWER ---------- */
+let openEntryId=null;
+function openEntry(id){openEntryId=id;renderEntry()}
+function updateOpenEntry(){if(openEntryId&&!$("#modal").hidden){const a=document.activeElement;if(a&&$("#modalCard").contains(a)&&a.matches("input,textarea,select")){syncModalInputs(a);updateEntrySums();return}renderEntry()}}
+function syncModalInputs(act){const e=S.period?.entries[openEntryId];if(!e)return;$$("#modalCard input[data-k]").forEach(i=>{if(i===act)return;const k=i.dataset.k,[g,c]=k.split(".");const v=c?e[g]?.[c]:e[g];i.value=fmtB(v);if(c)i.classList.toggle("manual",!!e.manual?.[c])})}
+function updateEntrySums(){const e=S.period?.entries[openEntryId];const box=$("#entrySum");if(!e||!box)return;const t=totals(e);
+  box.innerHTML=`<div><span>Gross</span><b>${fmt(t.gross)}</b></div><div><span>Deductions</span><b>${fmt(t.ded)}</b></div><div><span>Net pay</span><b style="color:${t.net<0?"var(--bad)":"inherit"}">${fmt(t.net)}</b></div><div><span>${esc(S.period.half1)}</span><b>${fmt(t.h1)}</b></div><div><span>${esc(S.period.half2)}</span><b>${fmt(t.h2)}</b></div>`}
+function renderEntry(){
+  const id=openEntryId,e=S.period?.entries[id];if(!e){closeModal();return}
+  const lk=locked(),dis=lk?"disabled":"",em=S.catalog?.earnings||[],ded=S.catalog?.deductions||[],man=e.manual||{},R=S.settings.rates;
+  const inp=(k,v,label,cls="")=>`<label>${esc(label)}<input class="num ${cls}" inputmode="decimal" data-id="${esc(id)}" data-k="${k}" value="${esc(fmtB(v))}" ${dis}></label>`;
+  const daily=r2((+e.rate||0)/(+R.workDays||22));
+  const groups=Object.entries(GROUPS).map(([g,gn])=>{const items=ded.filter(d=>d.group===g&&(d.active!==false||+e.ded?.[d.code]));if(!items.length)return"";
+    return `<fieldset><legend>${esc(gn)}</legend><div class="ded-grid">${items.map(d=>inp("ded."+d.code,e.ded?.[d.code],d.name+(man[d.code]?" · fixed":""),man[d.code]?"manual":"")).join("")}</div>
+    ${g==="GOV"&&!lk?`<div class="row" style="margin-top:8px"><button class="btn sm" data-act="reset-mand" data-id="${esc(id)}">Compute GSIS, Pag-IBIG &amp; PhilHealth from rate</button><span class="muted" style="font-size:12px">Uses ${R.gsisPS}% GSIS, ₱${R.hdmfPS} Pag-IBIG, ${R.phicRate}% PhilHealth (₱${fmt(R.phicFloor)}–₱${fmt(R.phicCeil)} base).</span></div>`:""}</fieldset>`}).join("");
+  $("#modalCard").className="modal-card";
+  $("#modalCard").innerHTML=`<div class="modal-h"><div><div class="eyebrow">${esc(e.dept)} · ${esc(S.period.label)}</div><h2 style="font-size:19px">${esc(e.name)}</h2><div class="muted">${esc(e.position)}</div></div><button class="btn ghost" data-act="close" aria-label="Close">✕</button></div>
+  <div class="modal-b">
+   <div class="sumbar" id="entrySum"></div>
+   <fieldset><legend>Claims</legend><div class="ded-grid">${inp("rate",e.rate,"Basic salary (rate per month)")}${inp("pera",e.pera,"PERA")}
+     ${em.filter(x=>x.kind==="claim"&&(x.active!==false||+e.claims?.[x.code])).map(x=>inp("claims."+x.code,e.claims?.[x.code],x.name)).join("")}</div></fieldset>
+   <fieldset><legend>Adjustments · add (deduct)</legend><div class="ded-grid">
+     ${em.filter(x=>x.kind==="adj"&&(x.active!==false||+e.adj?.[x.code])).map(x=>inp("adj."+x.code,e.adj?.[x.code],x.name+(x.sign<0?" (deduct)":""))).join("")}</div>
+     ${!lk?`<div class="row" style="margin-top:10px;font-size:12.5px"><span class="muted">Quick compute · daily rate ₱${fmt(daily)}:</span>
+     <label class="check">LWOP days <input type="text" class="mini-in" style="width:70px" inputmode="decimal" id="lwopDays" value="${esc(e.meta?.lwopDays??"")}"></label>
+     <label class="check">Tardy/undertime minutes <input type="text" class="mini-in" style="width:80px" inputmode="decimal" id="tardyMin" value="${esc(e.meta?.tardyMin??"")}"></label>
+     <button class="btn sm" data-act="calc-absence" data-id="${esc(id)}">Apply</button></div>`:""}</fieldset>
+   ${(()=>{const emp=S.emps[id];const it=Object.values(emp?.schedule||{}).filter(sc=>sc&&schedAmt(sc,S.periodId));return it.length?`<div class="muted" style="font-size:12.5px">Includes scheduled this month: ${it.map(sc=>`${esc(dedMap()[sc.code]?.short||sc.code)} ₱${fmt(schedAmt(sc,S.periodId))}${sc.ref?" ("+esc(sc.ref)+")":""}`).join(" · ")}</div>`:""})()}
+   ${groups}
+   <fieldset><legend>Government share (paid by the LGU, not deducted)</legend><div class="ded-grid">${GOVC.map(c=>inp("gov."+c,e.gov?.[c],GOV_LABEL[c]+(man[c]?" · fixed":""),man[c]?"manual":"")).join("")}</div></fieldset>
+   <label class="field"><span>Remarks (printed on payslip)</span><textarea data-id="${esc(id)}" data-k="remarks" ${dis}>${esc(e.remarks||"")}</textarea></label>
+  </div>
+  <div class="modal-f"><span class="muted" style="margin-right:auto;font-size:12px;align-self:center">${lk?"Read only.":S.recurring?"Changes save automatically and carry to next months.":"Changes save automatically for this period only."}</span>
+   ${!lk?`<button class="btn danger" data-act="remove-entry" data-id="${esc(id)}">Remove from this payroll</button>`:""}
+   <button class="btn" data-act="entry-payslip" data-id="${esc(id)}">Print payslip</button><button class="btn primary" data-act="close">Done</button></div>`;
+  $("#modal").hidden=false;updateEntrySums();
+}
+function closeModal(){$("#modal").hidden=true;openEntryId=null;$("#modalCard").innerHTML="";if(S.view==="encode")refresh()}
+function modal(html,narrow=true){openEntryId=null;$("#modalCard").className="modal-card"+(narrow?" narrow":"");$("#modalCard").innerHTML=html;$("#modal").hidden=false;const f=$("#modalCard input,#modalCard select");f&&f.focus()}
+
+/* ---------- PERIOD ACTIONS ---------- */
+function buildEntry(emp,pid){
+  const a=autoMand(emp.rate),ov=emp.overrides||{},ded={},gov={},manual={};
+  MAND.forEach(k=>{if(ov[k]!=null){ded[k]=+ov[k];manual[k]=true}else ded[k]=a[k]});
+  GOVC.forEach(k=>{if(ov[k]!=null){gov[k]=+ov[k];manual[k]=true}else gov[k]=a[k]});
+  for(const [c,r] of Object.entries(emp.recurring||{})){if(!r||!+r.amt)continue;if(r.start&&pid<r.start)continue;if(r.end&&pid>r.end)continue;ded[c]=+r.amt}
+  for(const sc of Object.values(emp.schedule||{})){const v=schedAmt(sc,pid);if(v)ded[sc.code]=r2((ded[sc.code]||0)+v)}
+  return {name:emp.name,position:emp.position,dept:emp.dept,section:emp.section||"",seq:emp.seq??999,rate:+emp.rate||0,pera:+emp.pera||0,ded,gov,adj:{},claims:{...(emp.claims||{})},manual,remarks:""};
+}
+function newPeriodModal(){
+  const now=new Date(),last=S.periodsIdx?.[0];let y=now.getFullYear(),mo=now.getMonth()+1;
+  if(last){const [ly,lm]=last.id.split("-").map(Number);y=lm===12?ly+1:ly;mo=lm===12?1:lm+1}
+  const L=periodLabels(y,mo),n=Object.values(S.emps).filter(x=>x.active!==false).length;
+  modal(`<div class="modal-h"><div><div class="eyebrow">New payroll period</div><h2 style="font-size:18px">Create the month's payroll</h2></div><button class="btn ghost" data-act="close" aria-label="Close">✕</button></div>
+  <div class="modal-b"><div class="form">
+   <label class="field"><span>Month</span><input type="month" id="npMonth" value="${y}-${String(mo).padStart(2,"0")}"></label>
+   <label class="field"><span>Fund</span><input type="text" id="npFund" value="${esc(S.settings.fund||"GENERAL")}"></label>
+   <label class="field"><span>Period label</span><input type="text" id="npLabel" value="${esc(L.label)}"></label>
+   <label class="field"><span>1st payout</span><input type="text" id="npH1" value="${esc(L.half1)}"></label>
+   <label class="field"><span>2nd payout</span><input type="text" id="npH2" value="${esc(L.half2)}"></label></div>
+   <p class="muted" style="margin:0">Creates entries for ${n} active employees. Rates, PERA, fixed contributions and recurring deductions come from each employee's record; loans past their end month are left out. Overtime and absences start blank.</p></div>
+  <div class="modal-f"><button class="btn" data-act="close">Cancel</button><button class="btn primary" data-act="create-period">Create period</button></div>`);
+}
+async function createPeriod(){
+  const mv=$("#npMonth").value;if(!/^\d{4}-\d{2}$/.test(mv)){toast("Choose a month.");return}
+  if((S.periodsIdx||[]).some(p=>p.id===mv)){toast("That month already has a payroll. Pick it from the period list.");return}
+  const [y,mo]=mv.split("-").map(Number),entries={};
+  Object.values(S.emps).filter(x=>x.active!==false).forEach(emp=>entries[emp.id]=buildEntry(emp,mv));
+  const doc={id:mv,year:y,month:mo,label:$("#npLabel").value.trim()||periodLabels(y,mo).label,half1:$("#npH1").value.trim(),half2:$("#npH2").value.trim(),fund:$("#npFund").value.trim()||"GENERAL",status:"draft",payrollNos:{},entries,createdAt:new Date().toISOString().slice(0,10)};
+  closeModal();await write("periods/"+mv,doc,"set");
+  const list=[...(S.periodsIdx||[]).map(({id,label,status})=>({id,label,status})),{id:mv,label:doc.label,status:"draft"}];
+  await write("config/periods",{list},"set");selectPeriod(mv);toast("Payroll period created.");go("overview");
+}
+function editPeriodModal(){const P=S.period;
+  modal(`<div class="modal-h"><div><div class="eyebrow">Period details</div><h2 style="font-size:18px">${esc(P.label)}</h2></div><button class="btn ghost" data-act="close" aria-label="Close">✕</button></div>
+  <div class="modal-b"><div class="form">
+   <label class="field"><span>Period label</span><input type="text" id="epLabel" value="${esc(P.label)}"></label>
+   <label class="field"><span>Fund</span><input type="text" id="epFund" value="${esc(P.fund||"")}"></label>
+   <label class="field"><span>1st payout</span><input type="text" id="epH1" value="${esc(P.half1)}"></label>
+   <label class="field"><span>2nd payout</span><input type="text" id="epH2" value="${esc(P.half2)}"></label></div>
+   <fieldset><legend>Payroll numbers (printed on each office's payroll)</legend><div class="form">${S.depts.filter(d=>entriesOf(d.code).length).map(d=>`<label class="field"><span>${esc(d.code)}</span><input type="text" data-pno="${esc(d.code)}" value="${esc(P.payrollNos?.[d.code]||"")}"></label>`).join("")}</div></fieldset></div>
+  <div class="modal-f"><button class="btn" data-act="close">Cancel</button><button class="btn primary" data-act="save-period">Save</button></div>`,false);
+}
+function savePeriod(){const pn={};$$("[data-pno]").forEach(i=>pn[i.dataset.pno]=i.value.trim());
+  const patch={label:$("#epLabel").value.trim(),fund:$("#epFund").value.trim(),half1:$("#epH1").value.trim(),half2:$("#epH2").value.trim(),payrollNos:pn};
+  deepMerge(S.period,patch);write("periods/"+S.periodId,patch);updateIdx({label:patch.label});closeModal();render();toast("Saved.")}
+function updateIdx(p){const list=(S.periodsIdx||[]).map(({id,label,status})=>id===S.periodId?{id,label,status,...p}:{id,label,status});write("config/periods",{list},"set")}
+function setStatus(st){S.period.status=st;write("periods/"+S.periodId,{status:st});updateIdx({status:st});render();toast(st==="final"?"Marked as final. Editing is locked.":"Reopened for editing.")}
+function recomputeAll(){const patch={};entriesOf("ALL").forEach(({id,e})=>{patch[id]=mandPatch(e);deepMerge(S.period.entries[id],patch[id])});write("periods/"+S.periodId,{entries:patch});render();toast("Contributions recomputed from current rates. Fixed amounts were kept.")}
+function syncEmps(){const patch={};Object.values(S.emps).filter(x=>x.active!==false&&!S.period.entries[x.id]).forEach(emp=>patch[emp.id]=buildEntry(emp,S.periodId));
+  deepMerge(S.period.entries,patch);write("periods/"+S.periodId,{entries:patch});render();toast(Object.keys(patch).length+" employees added to this payroll.")}
+
+/* ---------- EMPLOYEES ---------- */
+function vEmployees(m){
+  const q=(S.empQ||"").toLowerCase(),fd=S.empDept||"ALL",dm=deptMap();
+  const list=Object.values(S.emps).filter(x=>(fd==="ALL"||x.dept===fd)&&(!q||(x.name+" "+x.position).toLowerCase().includes(q)))
+    .sort((a,b)=>((dm[a.dept]?.order??99)-(dm[b.dept]?.order??99))||((a.seq??999)-(b.seq??999))||a.name.localeCompare(b.name));
+  m.innerHTML=`<div class="stack"><div class="spread"><div><h1 style="font-size:22px">Employees</h1><div class="muted">${Object.values(S.emps).filter(x=>x.active!==false).length} active · standing rates and recurring deductions used for every new payroll</div></div>
+   <span class="muted" style="font-size:12.5px;max-width:420px">Employees, positions, offices and salaries come from the HRIS (Encoding, Salaries &amp; Rates). Here you keep the PERA, payroll order, fixed contributions and recurring deductions.</span></div>
+   <div class="row"><select id="empDept" aria-label="Office"><option value="ALL">All offices</option>${S.depts.map(d=>`<option value="${esc(d.code)}" ${d.code===fd?"selected":""}>${esc(d.code)}</option>`).join("")}</select>
+   <input type="text" id="empQ" placeholder="Search name or position" value="${esc(S.empQ||"")}" aria-label="Search employees" style="width:240px"></div>
+   <div class="panel tbl-wrap"><table class="t"><thead><tr><th>No.</th><th>Name</th><th>Position</th><th>Office</th><th>Status</th><th class="n">Rate / month</th><th class="n">PERA</th><th class="n">Recurring ded.</th><th></th></tr></thead><tbody>
+   ${list.map(x=>{const rec=Object.values(x.recurring||{}).filter(r=>r&&+r.amt).reduce((s,r)=>s+(+r.amt),0);
+     return `<tr style="${x.active===false?"opacity:.55":""}"><td class="n">${esc(x.seq??"")}</td><td><button class="linkish" data-act="edit-emp" data-id="${esc(x.id)}">${esc(x.name)}</button>${x.active===false?' <span class="pill draft">Inactive</span>':""}</td><td>${esc(x.position)}</td><td>${esc(x.dept)}${x.section?`<br><span class="muted" style="font-size:12px">${esc(x.section)}</span>`:""}</td><td>${esc(x.status||"")}</td><td class="n">${fmt(x.rate)}</td><td class="n">${fmt(x.pera)}</td><td class="n">${fmt(rec)}</td><td><button class="btn sm" data-act="edit-emp" data-id="${esc(x.id)}">Edit</button></td></tr>`}).join("")||`<tr><td colspan="9" class="muted">No employees yet. Add the first one with “Add employee”.</td></tr>`}
+   </tbody></table></div></div>`;
+}
+let empDraft=null;
+function editEmp(id){
+  const src=id?S.emps[id]:{id:"E"+Date.now().toString(36).toUpperCase(),name:"",position:"",dept:S.depts[0]?.code||"",section:"",seq:999,status:"Permanent",rate:0,pera:2000,active:true,recurring:{},overrides:{},tin:"",gsisBp:"",hdmfId:"",phicId:"",sg:"",step:""};
+  empDraft=JSON.parse(JSON.stringify(src));empDraft._new=!id;renderEmp();
+}
+function renderEmp(){
+  const x=empDraft,dmp=dedMap(),ded=(S.catalog?.deductions||[]).filter(d=>!MAND.includes(d.code));
+  const recRows=Object.entries(x.recurring||{}).filter(([c,r])=>r).sort((a,b)=>dedOrder()(a[0])-dedOrder()(b[0]));
+  const a=autoMand(x.rate);
+  const HK=window.__PAYROLL_HRIS_KEYS__||[];const f=(k,l,v,t="text")=>`<label class="field"><span>${l}${HK.includes(k)?" <small style='font-weight:400'>(HRIS)</small>":""}</span><input type="${t}" data-ef="${k}" value="${esc(v??"")}" ${t==="text"&&["rate","pera","seq"].includes(k)?'inputmode="decimal"':""} ${HK.includes(k)?"disabled title='From the HRIS employee record'":""}></label>`;
+  $("#modalCard").className="modal-card";
+  $("#modalCard").innerHTML=`<div class="modal-h"><div><div class="eyebrow">${x._new?"New employee":"Employee record"}</div><h2 style="font-size:19px">${esc(x.name||"Unnamed employee")}</h2></div><button class="btn ghost" data-act="close" aria-label="Close">✕</button></div>
+  <div class="modal-b">
+   <div class="form">${f("name","Full name (as printed)",x.name)}${f("position","Position / designation",x.position)}
+    <label class="field"><span>Office <small style='font-weight:400'>(HRIS)</small></span><select data-ef="dept" disabled>${S.depts.map(d=>`<option value="${esc(d.code)}" ${d.code===x.dept?"selected":""}>${esc(d.code)} · ${esc(d.name)}</option>`).join("")}</select></label>
+    ${f("section","Section / unit (optional)",x.section)}${f("seq","Order in payroll",x.seq)}
+    <label class="field"><span>Status <small style='font-weight:400'>(HRIS)</small></span><select data-ef="status" disabled>${["Permanent","Casual","Temporary","Coterminous","Elective"].map(s=>`<option ${s===x.status?"selected":""}>${s}</option>`).join("")}</select></label>
+    ${f("sg","Salary grade",x.sg)}${f("step","Step",x.step)}${f("rate","Rate per month",x.rate)}${f("pera","PERA",x.pera)}
+    ${f("tin","TIN",x.tin)}${f("gsisBp","GSIS BP No.",x.gsisBp)}${f("hdmfId","Pag-IBIG MID No.",x.hdmfId)}${f("phicId","PhilHealth No.",x.phicId)}</div>
+   <label class="check"><input type="checkbox" data-ef="active" ${x.active!==false?"checked":""}> Include in new payroll periods (separated employees in the HRIS are always left out)</label>
+   <fieldset><legend>Contributions</legend><p class="muted" style="margin:0 0 8px;font-size:12.5px">Computed from the rate unless you set a fixed amount (for example a higher voluntary Pag-IBIG share).</p>
+    <div class="tbl-wrap"><table class="t"><thead><tr><th>Contribution</th><th class="n">Computed</th><th>Fixed amount</th></tr></thead><tbody>
+    ${[...MAND,...GOVC].map(c=>`<tr><td>${esc(dmp[c]?.name||GOV_LABEL[c]||c)}</td><td class="n">${fmt(a[c])}</td><td><input type="text" class="mini-in num" inputmode="decimal" data-ov="${c}" placeholder="use computed" value="${esc(x.overrides?.[c]!=null?fmt(x.overrides[c]):"")}" style="max-width:150px;text-align:right"></td></tr>`).join("")}</tbody></table></div></fieldset>
+   <fieldset><legend>Scheduled deductions</legend>${(()=>{const it=Object.entries(x.schedule||{}).filter(([,sc])=>sc);return it.length?`<div class="tbl-wrap"><table class="t"><thead><tr><th>Deduction</th><th class="n">Monthly</th><th>Start</th><th>End</th><th>Status</th></tr></thead><tbody>${it.map(([,sc])=>`<tr><td>${esc(dmp[sc.code]?.name||sc.code)}</td><td class="n">${fmt(sc.amt)}</td><td>${esc(ymLabel(sc.start))}</td><td>${sc.end||sc.total?esc(ymLabel(schedEnd(sc))):"Until stopped"}</td><td>${schedStatus(sc)}</td></tr>`).join("")}</tbody></table></div>`:'<p class="muted" style="margin:0;font-size:12.5px">None. Use this for loans or deductions that start in a coming month.</p>'})()}
+    ${!x._new&&S.canWrite?`<div class="row" style="margin-top:8px"><button class="btn sm" data-act="sched-for" data-id="${esc(x.id)}">Schedule a future deduction</button><span class="muted" style="font-size:12px">Unsaved changes in this form are discarded.</span></div>`:""}</fieldset>
+   <fieldset><legend>Recurring deductions</legend><p class="muted" style="margin:0 0 8px;font-size:12.5px">Deducted every month from the start month through the end month. Leave the months blank for open-ended deductions.</p>
+    <div class="tbl-wrap"><table class="t"><thead><tr><th>Deduction</th><th class="n">Monthly amount</th><th>Start</th><th>End</th><th>Note</th><th></th></tr></thead><tbody>
+    ${recRows.map(([c,r])=>`<tr><td>${esc(dmp[c]?.name||c)}</td><td><input type="text" class="mini-in num" inputmode="decimal" data-rec="${c}" data-rf="amt" value="${esc(fmt(r.amt))}" style="text-align:right;width:120px"></td>
+      <td><input type="month" data-rec="${c}" data-rf="start" value="${esc(r.start||"")}"></td><td><input type="month" data-rec="${c}" data-rf="end" value="${esc(r.end||"")}"></td>
+      <td><input type="text" data-rec="${c}" data-rf="note" value="${esc(r.note||"")}" style="width:140px"></td><td><button class="btn sm ghost danger" data-act="rec-del" data-code="${c}" aria-label="Remove">✕</button></td></tr>`).join("")||`<tr><td colspan="6" class="muted">None yet.</td></tr>`}
+    </tbody></table></div>
+    <div class="row" style="margin-top:8px"><select id="recAdd" aria-label="Add recurring deduction"><option value="">Add a deduction…</option>${Object.entries(GROUPS).map(([g,gn])=>{const it=ded.filter(d=>d.group===g&&!x.recurring?.[d.code]);return it.length?`<optgroup label="${esc(gn)}">${it.map(d=>`<option value="${esc(d.code)}">${esc(d.name)}</option>`).join("")}</optgroup>`:""}).join("")}</select></div></fieldset>
+   ${S.period&&S.period.status!=="final"?`<label class="check"><input type="checkbox" id="empApply" checked> Also update this employee in the ${esc(S.period.label)} payroll</label>`:""}
+  </div>
+  <div class="modal-f"><button class="btn" data-act="close">Cancel</button>${S.canWrite?`<button class="btn primary" data-act="save-emp">Save employee</button>`:""}</div>`;
+  $("#modal").hidden=false;openEntryId=null;
+}
+function readEmpForm(){const x=empDraft;
+  $$("[data-ef]").forEach(i=>{const k=i.dataset.ef;if(i.type==="checkbox")x[k]=i.checked;else if(["rate","pera"].includes(k))x[k]=parseNum(i.value)||0;else if(k==="seq")x[k]=parseInt(i.value)||999;else x[k]=i.value.trim()});
+  x.overrides={};$$("[data-ov]").forEach(i=>{const v=i.value.trim();if(v!==""){const n=parseNum(v);if(n!=null)x.overrides[i.dataset.ov]=n}});
+  $$("[data-rec]").forEach(i=>{const c=i.dataset.rec,f=i.dataset.rf;if(!x.recurring[c])return;x.recurring[c][f]=f==="amt"?(parseNum(i.value)||0):i.value.trim()});
+}
+async function saveEmp(){
+  readEmpForm();const x=empDraft;if(!x.name){toast("Enter the employee's name.");return}
+  const doc={...x};delete doc._new;const rec={};for(const [c,r] of Object.entries(doc.recurring||{}))if(r&&+r.amt)rec[c]={amt:+r.amt,...(r.start?{start:r.start}:{}),...(r.end?{end:r.end}:{}),...(r.note?{note:r.note}:{})};doc.recurring=rec;
+  const apply=$("#empApply")?.checked;
+  await write("employees/"+doc.id,doc,"set");S.emps[doc.id]=doc;
+  if(apply&&S.period){const cur=S.period.entries[doc.id];
+    if(!cur&&doc.active!==false){const ne=buildEntry(doc,S.periodId);S.period.entries[doc.id]=ne;write("periods/"+S.periodId,{entries:{[doc.id]:ne}})}
+    else if(cur){const fresh=buildEntry(doc,S.periodId);const patch={name:doc.name,position:doc.position,dept:doc.dept,section:doc.section||"",seq:doc.seq,rate:doc.rate,pera:doc.pera,ded:{},gov:fresh.gov,manual:{}};
+      MAND.forEach(k=>patch.ded[k]=fresh.ded[k]);[...MAND,...GOVC].forEach(k=>patch.manual[k]=!!fresh.manual[k]);
+      for(const c of Object.keys(cur.ded||{}))if(!MAND.includes(c))patch.ded[c]=fresh.ded[c]||0;for(const c of Object.keys(fresh.ded))if(!MAND.includes(c))patch.ded[c]=fresh.ded[c];
+      patchEntry(doc.id,patch)}}
+  closeModal();render();toast("Employee saved.");
+}
+
+/* ---------- SETUP ---------- */
+function vSetup(m){
+  const st=S.settings,R=st.rates,sig=[["mayor","Municipal Mayor (D – Approved for payment)"],["admin","By authority of the Mayor (Administrator)"],["accountant","Accountant (B – Supporting documents)"],["treasurer","Treasurer (C – Cash available)"],["disbursing","Disbursing Officer (E – Paid)"],["preparedBy","Payslip – Prepared by"],["notedBy","Payslip – Noted by"]];
+  m.innerHTML=`<div class="stack"><div><h1 style="font-size:22px">Setup</h1><div class="muted">Signatories, contribution rates, offices and the list of deductions and benefits.</div></div>
+  <div class="setup-grid">
+   <div class="panel"><div class="panel-h"><h2 style="font-size:16px">LGU &amp; signatories</h2></div><div class="panel-b stack">
+    <div class="form"><label class="field"><span>LGU name (payslip)</span><input type="text" data-st="lgu" value="${esc(st.lgu)}"></label><label class="field"><span>LGU name (payroll)</span><input type="text" data-st="lguGov" value="${esc(st.lguGov)}"></label><label class="field"><span>Province line</span><input type="text" data-st="province" value="${esc(st.province)}"></label><label class="field"><span>Default fund</span><input type="text" data-st="fund" value="${esc(st.fund)}"></label></div>
+    ${sig.map(([k,l])=>`<div class="form"><label class="field"><span>${l}</span><input type="text" data-st="${k}" value="${esc(st[k]||"")}"></label><label class="field"><span>Title</span><input type="text" data-st="${k}Title" value="${esc(st[k+"Title"]||"")}"></label></div>`).join("")}
+   </div></div>
+   <div class="panel"><div class="panel-h"><h2 style="font-size:16px">Contribution rates</h2></div><div class="panel-b stack">
+    <div class="form">${[["gsisPS","GSIS personal share (%)"],["gsisGS","GSIS government share (%)"],["ecc","ECC government share (₱)"],["hdmfPS","Pag-IBIG personal (₱)"],["hdmfGS","Pag-IBIG government (₱)"],["phicRate","PhilHealth premium rate (%)"],["phicFloor","PhilHealth salary floor (₱)"],["phicCeil","PhilHealth salary ceiling (₱)"],["workDays","Working days per month"],["hoursPerDay","Hours per day"]].map(([k,l])=>`<label class="field"><span>${l}</span><input type="text" inputmode="decimal" data-rate="${k}" value="${esc(R[k])}"></label>`).join("")}</div>
+    <label class="field"><span>Splitting net pay into two payouts</span><select data-st="split"><option value="floor2nd" ${st.split!=="half"?"selected":""}>2nd payout rounded down to whole pesos; centavos go to 1st (current practice)</option><option value="half" ${st.split==="half"?"selected":""}>Exact halves to the centavo</option></select></label>
+    <p class="muted" style="margin:0;font-size:12.5px">PhilHealth premium is split equally between employee and LGU; the odd centavo goes to the employee share. Changing rates affects new periods and “Recompute contributions”.</p>
+   </div></div></div>
+   ${S.canWrite?`<div><button class="btn primary" data-act="save-settings">Save signatories &amp; rates</button></div>`:""}
+  <div class="panel"><div class="panel-h spread"><h2 style="font-size:16px">Offices</h2>${S.canWrite?`<button class="btn sm" data-act="add-dept">+ Add office</button>`:""}</div><div class="tbl-wrap"><table class="t"><thead><tr><th>Order</th><th>Code</th><th>Office name</th><th>Head (A – Services rendered)</th><th>Title</th><th>Approver override (D)</th><th>Approver title</th></tr></thead><tbody>
+   ${S.depts.map((d,i)=>`<tr data-dept-row="${i}"><td><input type="text" class="mini-in" style="width:56px" data-df="order" value="${esc(d.order)}"></td><td><input type="text" class="mini-in" style="width:90px" data-df="code" value="${esc(d.code)}"></td><td><input type="text" class="mini-in" style="min-width:220px" data-df="name" value="${esc(d.name)}"></td><td><input type="text" class="mini-in" style="min-width:200px" data-df="head" value="${esc(d.head)}"></td><td><input type="text" class="mini-in" style="min-width:180px" data-df="headTitle" value="${esc(d.headTitle)}"></td><td><input type="text" class="mini-in" style="min-width:180px" data-df="approver" value="${esc(d.approver||"")}" placeholder="Mayor"></td><td><input type="text" class="mini-in" style="min-width:150px" data-df="approverTitle" value="${esc(d.approverTitle||"")}"></td></tr>`).join("")}
+  </tbody></table></div>${S.canWrite?`<div class="panel-b"><button class="btn primary" data-act="save-depts">Save offices</button> <span class="muted" style="font-size:12px">Renaming a code does not move employees; change their office in Employees.</span></div>`:""}</div>
+  <div class="panel"><div class="panel-h spread"><h2 style="font-size:16px">Deduction types</h2>${S.canWrite?`<button class="btn sm" data-act="add-ded">+ Add deduction type</button>`:""}</div><div class="tbl-wrap"><table class="t"><thead><tr><th>Order</th><th>Code</th><th>Name</th><th>Short label (column header)</th><th>Group</th><th>Remit to</th><th>Active</th></tr></thead><tbody>
+   ${(S.catalog?.deductions||[]).slice().sort((a,b)=>a.order-b.order).map(d=>`<tr data-ded-row="${esc(d.code)}"><td><input type="text" class="mini-in" style="width:56px" data-xf="order" value="${esc(d.order)}"></td><td><code>${esc(d.code)}</code></td><td><input type="text" class="mini-in" style="min-width:230px" data-xf="name" value="${esc(d.name)}"></td><td><input type="text" class="mini-in" style="width:130px" data-xf="short" value="${esc(d.short)}"></td><td><select data-xf="group" ${MAND.includes(d.code)?"disabled":""}>${Object.entries(GROUPS).map(([g,n])=>`<option value="${g}" ${g===d.group?"selected":""}>${n}</option>`).join("")}</select></td><td><input type="text" class="mini-in" style="min-width:150px" data-xf="agency" value="${esc(d.agency||"")}"></td><td><input type="checkbox" data-xf="active" ${d.active!==false?"checked":""} ${MAND.includes(d.code)?"disabled":""} aria-label="Active"></td></tr>`).join("")}
+  </tbody></table></div>${S.canWrite?`<div class="panel-b"><button class="btn primary" data-act="save-ded">Save deduction types</button></div>`:""}</div>
+  <div class="panel"><div class="panel-h spread"><h2 style="font-size:16px">Benefits, claims &amp; adjustments</h2>${S.canWrite?`<button class="btn sm" data-act="add-earn">+ Add type</button>`:""}</div><div class="tbl-wrap"><table class="t"><thead><tr><th>Order</th><th>Code</th><th>Name</th><th>Kind</th><th>Effect</th><th>Active</th></tr></thead><tbody>
+   ${(S.catalog?.earnings||[]).slice().sort((a,b)=>a.order-b.order).map(d=>`<tr data-earn-row="${esc(d.code)}"><td><input type="text" class="mini-in" style="width:56px" data-xf="order" value="${esc(d.order)}"></td><td><code>${esc(d.code)}</code></td><td><input type="text" class="mini-in" style="min-width:230px" data-xf="name" value="${esc(d.name)}"></td><td><select data-xf="kind"><option value="claim" ${d.kind==="claim"?"selected":""}>Claim (allowance)</option><option value="adj" ${d.kind==="adj"?"selected":""}>Adjustment</option></select></td><td><select data-xf="sign"><option value="1" ${d.sign>0?"selected":""}>Adds to pay</option><option value="-1" ${d.sign<0?"selected":""}>Deducts from pay</option></select></td><td><input type="checkbox" data-xf="active" ${d.active!==false?"checked":""} aria-label="Active"></td></tr>`).join("")}
+  </tbody></table></div>${S.canWrite?`<div class="panel-b"><button class="btn primary" data-act="save-earn">Save benefit types</button></div>`:""}</div>
+  <div class="panel"><div class="panel-h"><h2 style="font-size:16px">Backup</h2></div><div class="panel-b row"><button class="btn" data-act="backup">Download backup (.json)</button><label class="btn">Restore from a backup (.json)…<input type="file" accept=".json" hidden onchange="this.files[0]&&window.__restorePayroll(this.files[0]);this.value=''"></label><span class="muted" style="font-size:12.5px">Saves setup, employees and the selected period to a file you can keep offline.</span></div></div>
+  </div>`;
+}
+function saveSettings(){const st=JSON.parse(JSON.stringify(S.settings));$$("[data-st]").forEach(i=>st[i.dataset.st]=i.value.trim());$$("[data-rate]").forEach(i=>{const v=parseNum(i.value);if(v!=null)st.rates[i.dataset.rate]=v});
+  write("config/settings",st,"set");S.settings=st;render();toast("Signatories and rates saved.")}
+function saveDepts(){const list=$$("[data-dept-row]").map(tr=>{const d={...S.depts[+tr.dataset.deptRow]};$$("[data-df]",tr).forEach(i=>{const k=i.dataset.df;d[k]=k==="order"?(parseInt(i.value)||99):i.value.trim()});if(!d.approver){delete d.approver;delete d.approverTitle}return d}).filter(d=>d.code);
+  write("config/departments",{list},"set");S.depts=list.sort((a,b)=>a.order-b.order);render();toast("Offices saved.")}
+function saveCatalog(kind){const sel=kind==="ded"?"[data-ded-row]":"[data-earn-row]",key=kind==="ded"?"deductions":"earnings";
+  const cur=Object.fromEntries((S.catalog[key]||[]).map(d=>[d.code,d]));
+  const list=$$(sel).map(tr=>{const code=tr.dataset.dedRow||tr.dataset.earnRow,d={...cur[code]};$$("[data-xf]",tr).forEach(i=>{const k=i.dataset.xf;if(i.disabled)return;d[k]=i.type==="checkbox"?i.checked:k==="order"?(parseInt(i.value)||99):k==="sign"?+i.value:i.value.trim()});return d});
+  const cat={...S.catalog,[key]:list};write("config/catalog",cat,"set");S.catalog=cat;render();toast("Saved.")}
+function addTypeModal(kind){
+  modal(`<div class="modal-h"><h2 style="font-size:18px">${kind==="ded"?"New deduction type":kind==="earn"?"New benefit or adjustment":"New office"}</h2><button class="btn ghost" data-act="close" aria-label="Close">✕</button></div>
+  <div class="modal-b"><div class="form">
+   <label class="field"><span>Code (letters, no spaces)</span><input type="text" id="ntCode" placeholder="${kind==="dept"?"e.g. MDRRMO":"e.g. LANDBANK"}"></label>
+   <label class="field"><span>Name</span><input type="text" id="ntName"></label>
+   ${kind==="ded"?`<label class="field"><span>Short label</span><input type="text" id="ntShort"></label><label class="field"><span>Group</span><select id="ntGroup">${Object.entries(GROUPS).filter(([g])=>g!=="GOV").map(([g,n])=>`<option value="${g}" ${g==="LOAN"?"selected":""}>${n}</option>`).join("")}</select></label><label class="field"><span>Remit to</span><input type="text" id="ntAgency"></label>`:""}
+   ${kind==="earn"?`<label class="field"><span>Kind</span><select id="ntKind"><option value="claim">Claim (allowance)</option><option value="adj">Adjustment</option></select></label><label class="field"><span>Effect</span><select id="ntSign"><option value="1">Adds to pay</option><option value="-1">Deducts from pay</option></select></label>`:""}
+   ${kind==="dept"?`<label class="field"><span>Head</span><input type="text" id="ntHead"></label><label class="field"><span>Head's title</span><input type="text" id="ntHeadT"></label>`:""}
+  </div></div><div class="modal-f"><button class="btn" data-act="close">Cancel</button><button class="btn primary" data-act="create-type" data-kind="${kind}">Add</button></div>`);
+}
+function createType(kind){const code=$("#ntCode").value.trim().toUpperCase().replace(/[^A-Z0-9_]/g,"_"),name=$("#ntName").value.trim();if(!code||!name){toast("Enter a code and a name.");return}
+  if(kind==="dept"){if(S.depts.some(d=>d.code===code)){toast("That office code already exists.");return}const list=[...S.depts,{code,name,head:$("#ntHead").value.trim(),headTitle:$("#ntHeadT").value.trim(),order:S.depts.length+1}];write("config/departments",{list},"set");S.depts=list}
+  else{const key=kind==="ded"?"deductions":"earnings",arr=S.catalog[key]||[];if(arr.some(d=>d.code===code)){toast("That code already exists.");return}
+    const item=kind==="ded"?{code,name,short:$("#ntShort").value.trim()||name,group:$("#ntGroup").value,agency:$("#ntAgency").value.trim(),order:arr.length+1,active:true}:{code,name,kind:$("#ntKind").value,sign:+$("#ntSign").value,order:arr.length+1,active:true};
+    const cat={...S.catalog,[key]:[...arr,item]};write("config/catalog",cat,"set");S.catalog=cat}
+  closeModal();render();toast("Added.")}
+function initDefaults(){
+  const settings={lgu:"MUNICIPALITY OF ASUNCION",lguGov:"MUNICIPAL GOVERNMENT OF ASUNCION",province:"Province of DAVAO DEL NORTE",fund:"GENERAL",rates:{gsisPS:9,gsisGS:12,ecc:100,hdmfPS:200,hdmfGS:200,phicRate:5,phicFloor:10000,phicCeil:100000,workDays:22,hoursPerDay:8},split:"floor2nd"};
+  const D=[["GSIS_PS","GSIS Life & Retirement (Personal Share)","GSIS","GOV","GSIS"],["HDMF_PS","Pag-IBIG Contribution (Personal Share)","Pag-IBIG","GOV","Pag-IBIG Fund"],["PHIC_PS","PhilHealth Contribution (Personal Share)","PhilHealth","GOV","PhilHealth"],["WTAX","Withholding Tax","W/Tax","TAX","BIR"],["GSIS_MPL","GSIS Multi-Purpose Loan","GSIS MPL","GSIS","GSIS"],["HDMF_MPL","Pag-IBIG Multi-Purpose Loan","Pag-IBIG MPL","HDMF","Pag-IBIG Fund"]];
+  write("config/settings",settings,"set");write("config/catalog",{deductions:D.map(([code,name,short,group,agency],i)=>({code,name,short,group,agency,order:i+1,active:true})),earnings:[["LWOP","Leave Without Pay","adj",-1],["TARDY","Tardiness / Undertime","adj",-1],["OT_REG","Overtime – Regular","adj",1]].map(([code,name,kind,sign],i)=>({code,name,kind,sign,order:i+1,active:true}))},"set");
+}
+
+/* ---------- REPORTS ---------- */
+const REPORTS=[["payroll","General Payroll","Appendix 32 format, one office per sheet, A–F certifications"],["payslip","Payslips","One slip per employee, two per page"],["remit","Remittance list","Who owes what to GSIS, Pag-IBIG, PhilHealth, BIR, coops and banks"],["summary","Payroll summary","Totals by office, by deduction and gov't share"],["register","Payroll register (CSV)","Every amount in a spreadsheet file"]];
+function vReports(m){
+  if(!S.period){vOverview(m);return}
+  const r=S.rep,emps=entriesOf(r.dept),dmp=dedMap(),used=[...usedCodes(entriesOf("ALL"))].sort((a,b)=>dedOrder()(a)-dedOrder()(b));
+  m.innerHTML=`<div class="rep-layout"><div class="rep-side">
+   <div class="panel panel-b"><div class="eyebrow" style="margin-bottom:6px">Report</div><div class="rep-types">${REPORTS.map(([k,n,d])=>`<button data-act="rep-type" data-type="${k}" aria-pressed="${r.type===k}"><b>${n}</b><span>${d}</span></button>`).join("")}</div></div>
+   <div class="panel panel-b stack" style="gap:10px">
+    ${r.type!=="summary"?`<label class="field"><span>Office</span><select data-rep="dept"><option value="ALL">All offices</option>${S.depts.filter(d=>entriesOf(d.code).length).map(d=>`<option value="${esc(d.code)}" ${d.code===r.dept?"selected":""}>${esc(d.code)} · ${esc(d.name)}</option>`).join("")}</select></label>`:""}
+    ${r.type==="payslip"?`<label class="field"><span>Employee</span><select data-rep="emp"><option value="ALL">Everyone in the office</option>${emps.map(({id,e})=>`<option value="${esc(id)}" ${id===r.emp?"selected":""}>${esc(e.name)}</option>`).join("")}</select></label>
+     <label class="field"><span>Slips per page</span><select data-rep="perPage"><option value="2" ${r.perPage==2?"selected":""}>2 per page</option><option value="1" ${r.perPage==1?"selected":""}>1 per page</option></select></label>`:""}
+    ${r.type==="remit"?`<label class="field"><span>Deduction</span><select data-rep="code"><option value="ALL">All deductions</option>${used.map(c=>`<option value="${esc(c)}" ${c===r.code?"selected":""}>${esc(dmp[c]?.name||c)}</option>`).join("")}</select></label>`:""}
+    ${r.type!=="register"?`<label class="field"><span>Paper</span><select data-rep="paper">${Object.entries(PAPERS).map(([k,p])=>`<option value="${k}" ${k===r.paper?"selected":""}>${p.n}</option>`).join("")}</select></label>`:""}
+    <button class="btn primary" data-act="download-report">${r.type==="register"?"Download CSV":"Download printable file"}</button>
+    <p class="muted" style="margin:0;font-size:12px">${r.type==="register"?"Opens in Excel or Google Sheets.":"Opens in a new tab and the print dialog appears. Choose the same paper size and “Actual size” (100%). Allow pop-ups for this site if nothing opens."}</p>
+   </div></div>
+   <div style="min-width:0"><div class="spread" style="margin-bottom:8px"><div class="eyebrow">Preview · ${esc(S.period.label)}</div>${r.type!=="register"?`<div class="row"><span class="muted" style="font-size:12px">Zoom</span><button class="btn sm" data-act="zoom" data-z="-0.1">−</button><button class="btn sm" data-act="zoom" data-z="0.1">+</button></div>`:""}</div>
+   <div class="preview-frame" id="preview"></div></div></div>`;
+  const pv=$("#preview");
+  if(r.type==="register"){const rows=registerRows();pv.innerHTML=`<div class="tbl-wrap"><table class="t" style="background:var(--surface)"><thead><tr>${rows[0].map(h=>`<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.slice(1,40).map(rw=>`<tr>${rw.map(c=>`<td class="${typeof c==="number"?"n":""}">${typeof c==="number"?fmt(c):esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div><p class="muted">${rows.length-1} rows${rows.length>41?" · first 40 shown":""}</p>`;return}
+  const doc=buildReport();const host=document.createElement("div");pv.appendChild(host);const sh=host.attachShadow({mode:"open"});
+  sh.innerHTML=`<style>${doc.css}:host{display:block}.zoomer{zoom:${r.zoom};}.sheet{box-shadow:0 2px 10px rgba(0,0,0,.18);margin:0 auto 18px}</style><div class="zoomer">${doc.body}</div>`;
+}
+function buildReport(){const r=S.rep;
+  if(r.type==="payroll")return repPayroll(r.dept==="ALL"?S.depts.map(d=>d.code):[r.dept]);
+  if(r.type==="payslip")return repPayslips(r.emp!=="ALL"?entriesOf("ALL").filter(x=>x.id===r.emp):entriesOf(r.dept));
+  if(r.type==="remit")return repRemit();
+  return repSummary();
+}
+function pageSize(land){const p=PAPERS[S.rep.paper]||PAPERS.long;return land?{w:p.h,h:p.w}:{w:p.w,h:p.h}}
+function baseCss(sz){return `*{box-sizing:border-box}.doc{font-family:Arial,Helvetica,sans-serif;color:#000;}
+.sheet{background:#fff;width:${sz.w};min-height:${sz.h};padding:.35in .35in;}
+table{border-collapse:collapse}.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.c{text-align:center}.b{font-weight:bold}
+.sig{border-top:1px solid #000;display:inline-block;min-width:2.6in;text-align:center;padding-top:2px;font-size:8pt}
+.signame{font-weight:bold;font-size:8.5pt;text-align:center;margin-top:18px}`}
+function docWrap(title,css,body,sz){return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>${css}
+@page{size:${sz.w} ${sz.h};margin:.35in}
+@media screen{body{background:#888;margin:0;padding:20px}.sheet{margin:0 auto 20px;box-shadow:0 2px 12px rgba(0,0,0,.3)}}
+@media print{body{margin:0}.sheet{padding:0;width:auto;min-height:0;box-shadow:none;margin:0;break-after:page}.sheet:last-child{break-after:auto}}
+</style></head><body class="doc">${body}<script>window.addEventListener("load",function(){setTimeout(function(){window.print()},500)})<\/script></body></html>`}
+
+function repPayroll(codes){
+  const st=S.settings,P=S.period,dm=deptMap(),dmp=dedMap(),sz=pageSize(true);
+  const css=baseCss(sz)+`.gp{font-size:7.2pt}
+.gp .hd{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;margin-bottom:4px}
+.gp .title{text-align:center;font-weight:bold;font-size:12pt;letter-spacing:.35em}
+.gp .meta{font-size:8pt;line-height:1.45}
+.gp table.pr{width:100%;table-layout:auto;font-size:7.2pt}
+.gp table.pr th,.gp table.pr td{border:.6pt solid #000;padding:1.5pt 2.5pt;vertical-align:middle}
+.gp table.pr th{font-size:6.6pt;font-weight:bold;text-align:center;line-height:1.15;background:#f1f1f1}
+.gp table.pr thead{display:table-header-group}
+.gp table.pr td.l2{border-top:.3pt dotted #777}.gp table.pr td.l1{border-bottom:0}
+.gp table.pr td.gs{color:#333;font-style:italic}
+.gp table.pr tr{break-inside:avoid}
+.gp .pair{display:block}.gp .pair+.pair{border-top:.5pt solid #000;margin-top:1pt;padding-top:1pt}
+.gp .name{font-weight:bold;white-space:nowrap}.gp .desig{font-size:6.4pt}
+.gp tfoot td{font-weight:bold;background:#f1f1f1}
+.gp .cert{display:grid;grid-template-columns:repeat(3,1fr);border:.6pt solid #000;border-top:0;break-inside:avoid;font-size:7.4pt}
+.gp .cert>div{border-right:.6pt solid #000;border-top:.6pt solid #000;padding:4pt 6pt 6pt;min-height:1.05in;display:flex;flex-direction:column}
+.gp .cert>div:nth-child(3n){border-right:0}
+.gp .cert .lt{font-weight:bold;margin-right:4pt}
+.gp .cert .sb{margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end;gap:8pt}
+.gp .cert .who{text-align:center;flex:1}.gp .cert .who b{display:block;border-bottom:.6pt solid #000;padding-bottom:1pt}
+.gp .cert .dt{width:.8in;text-align:center;border-top:.6pt solid #000;font-size:6.5pt}
+.gp .govline{font-size:7pt;margin:3pt 0}`;
+  const body=codes.map(code=>{
+    const list=entriesOf(code);if(!list.length)return"";const d=dm[code]||{code,name:code};const T=sumBy(list);
+    const used=[...usedCodes(list)].filter(c=>!MAND.includes(c)).sort((a,b)=>dedOrder()(a)-dedOrder()(b));
+    if(!used.includes("WTAX"))used.unshift("WTAX");
+    const pairs=[];for(let i=0;i<used.length;i+=2)pairs.push([used[i],used[i+1]||null]);
+    const lbl=c=>c?esc(dmp[c]?.short||c):"&nbsp;";
+    const head=`<thead><tr><th rowspan="2" style="width:2%">No.</th><th rowspan="2">Name / Designation</th><th rowspan="2">Rate per<br>Month</th><th rowspan="2">PERA</th><th rowspan="2">Other<br>Claims /<br>Adj.</th><th rowspan="2">Gross<br>Amount</th>
+      <th colspan="${3+pairs.length}">D E D U C T I O N S</th><th rowspan="2">Total<br>Deductions</th><th rowspan="2">Net Amount<br>Due</th><th rowspan="2" style="width:2%">No.</th><th rowspan="2">${esc(P.half1)}</th><th rowspan="2" style="width:9%">Signature<br>of Payee</th><th rowspan="2">${esc(P.half2)}</th><th rowspan="2" style="width:9%">Signature<br>of Payee</th></tr>
+      <tr><th>GSIS<span class="pair">Personal</span><span class="pair"><i>Gov't</i></span></th><th>PAG-IBIG<span class="pair">Personal</span><span class="pair"><i>Gov't</i></span></th><th>PHILHEALTH<span class="pair">Personal</span><span class="pair"><i>Gov't</i></span></th>
+      ${pairs.map(([a,b])=>`<th><span class="pair">${lbl(a)}</span><span class="pair">${lbl(b)}</span></th>`).join("")}</tr></thead>`;
+    let lastSec=null,i=0;
+    const rows=list.map(({e})=>{const t=totals(e);i++;let sec="";
+      if(e.section&&e.section!==lastSec){lastSec=e.section;sec=`<tr><td></td><td colspan="${15+pairs.length}" class="b" style="text-transform:uppercase">${esc(e.section)}</td></tr>`}
+      const v=c=>c?fmtB(e.ded?.[c]):"";
+      return sec+`<tr><td rowspan="2" class="c">${i}</td><td rowspan="2"><div class="name">${esc(e.name)}</div><div class="desig">${esc(e.position)}</div></td><td rowspan="2" class="n">${fmtB(e.rate)}</td><td rowspan="2" class="n">${fmtB(e.pera)}</td><td rowspan="2" class="n">${fmtB(t.claims+t.adj)}</td><td rowspan="2" class="n">${fmt(t.gross)}</td>
+       <td class="n l1">${fmtB(e.ded?.GSIS_PS)}</td><td class="n l1">${fmtB(e.ded?.HDMF_PS)}</td><td class="n l1">${fmtB(e.ded?.PHIC_PS)}</td>${pairs.map(([a])=>`<td class="n l1">${v(a)}</td>`).join("")}
+       <td rowspan="2" class="n">${fmt(t.ded)}</td><td rowspan="2" class="n b">${fmt(t.net)}</td><td rowspan="2" class="c">${i}</td><td rowspan="2" class="n">${fmt(t.h1)}</td><td rowspan="2"></td><td rowspan="2" class="n">${fmt(t.h2)}</td><td rowspan="2"></td></tr>
+       <tr><td class="n l2 gs">${fmtB(e.gov?.GSIS_GS)}</td><td class="n l2 gs">${fmtB(e.gov?.HDMF_GS)}</td><td class="n l2 gs">${fmtB(e.gov?.PHIC_GS)}</td>${pairs.map(([,b])=>`<td class="n l2">${v(b)}</td>`).join("")}</tr>`}).join("");
+    const tc=c=>c?fmtB(T.codes[c]||0):"";
+    const foot=`<tfoot><tr><td rowspan="2"></td><td rowspan="2">TOTAL (${list.length})</td><td rowspan="2" class="n">${fmt(T.rate)}</td><td rowspan="2" class="n">${fmt(T.pera)}</td><td rowspan="2" class="n">${fmtB(T.claims+T.adj)}</td><td rowspan="2" class="n">${fmt(T.gross)}</td>
+      <td class="n">${fmtB(T.codes.GSIS_PS)}</td><td class="n">${fmtB(T.codes.HDMF_PS)}</td><td class="n">${fmtB(T.codes.PHIC_PS)}</td>${pairs.map(([a])=>`<td class="n">${tc(a)}</td>`).join("")}
+      <td rowspan="2" class="n">${fmt(T.ded)}</td><td rowspan="2" class="n">${fmt(T.net)}</td><td rowspan="2"></td><td rowspan="2" class="n">${fmt(T.h1)}</td><td rowspan="2"></td><td rowspan="2" class="n">${fmt(T.h2)}</td><td rowspan="2"></td></tr>
+      <tr><td class="n gs">${fmtB(T.govc.GSIS_GS)}</td><td class="n gs">${fmtB(T.govc.HDMF_GS)}</td><td class="n gs">${fmtB(T.govc.PHIC_GS)}</td>${pairs.map(([,b])=>`<td class="n">${tc(b)}</td>`).join("")}</tr></tfoot>`;
+    const appr=d.approver||st.mayor,apprT=d.approver?d.approverTitle:st.mayorTitle;
+    const who=(n,t)=>`<div class="who"><b>${esc(n||"")}</b>${esc(t||"")}</div>`;
+    const cert=`<div class="cert">
+     <div><div><span class="lt">A</span>CERTIFIED: Services duly rendered as stated.</div><div class="sb">${who(d.head,d.headTitle)}<div class="dt">Date</div></div></div>
+     <div><div><span class="lt">B</span>CERTIFIED: Supporting documents complete and proper.</div><div class="sb">${who(st.accountant,st.accountantTitle)}<div class="dt">Date</div></div></div>
+     <div><div><span class="lt">C</span>CERTIFIED: Cash available for the purpose.</div><div class="sb">${who(st.treasurer,st.treasurerTitle)}<div class="dt">Date</div></div></div>
+     <div><div><span class="lt">D</span>APPROVED FOR PAYMENT: <b>₱${fmt(T.net)}</b></div><div style="font-size:6.6pt;font-style:italic">${esc(words(T.net))}</div><div class="sb">${who(appr,apprT)}<div class="dt">Date</div></div>${!d.noAuthority&&!d.approver&&st.admin?`<div style="font-size:6.6pt;margin-top:3pt">BY AUTHORITY OF THE MAYOR:</div><div class="sb">${who(st.admin,st.adminTitle)}<div class="dt">Date</div></div>`:""}</div>
+     <div><div><span class="lt">E</span>CERTIFIED: Each employee whose name appears on the payroll has been paid the amount as indicated opposite his/her name.</div><div class="sb">${who(st.disbursing,st.disbursingTitle)}<div class="dt">Date</div></div></div>
+     <div><div><span class="lt">F</span>ORS/BURS No.: ____________________</div><div style="margin-top:5pt">CAFOA No.: ______________________</div><div style="margin-top:5pt">JEV No.: _________________________</div><div style="margin-top:5pt">Date: ___________________________</div></div></div>`;
+    return `<section class="sheet gp"><div class="hd"><div class="meta">LGU: <b>${esc(st.lguGov)}</b><br>Fund: <b>${esc(P.fund||st.fund)}</b><br>Office: <b>${esc(d.code)} – ${esc(d.name)}</b></div><div class="title">GENERAL PAYROLL</div>
+     <div class="meta" style="text-align:right">Appendix 32<br>For the period: <b>${esc(String(P.label).toUpperCase())}</b><br>Payroll No.: <b>${esc(P.payrollNos?.[code]||"________________")}</b></div></div>
+     <div class="meta" style="margin:2pt 0 4pt">WE ACKNOWLEDGE receipt of cash shown opposite our name as full compensation for services rendered for the period covered.</div>
+     <table class="pr">${head}<tbody>${rows}</tbody>${foot}</table>
+     <div class="govline">Government share (LGU counterpart, not deducted): GSIS L/R ₱${fmt(T.govc.GSIS_GS||0)} · ECC ₱${fmt(T.govc.GSIS_ECC||0)} · Pag-IBIG ₱${fmt(T.govc.HDMF_GS||0)} · PhilHealth ₱${fmt(T.govc.PHIC_GS||0)} · Total ₱${fmt(T.gov)}. Second line of each deduction column shows the lower label.</div>
+     ${cert}</section>`}).join("");
+  return {css,body:body||`<section class="sheet">No entries.</section>`,sz,title:"General Payroll "+P.label};
+}
+function repPayslips(list){
+  const st=S.settings,P=S.period,dm=deptMap(),dmp=dedMap(),em=earnMap(),sz=pageSize(false),per=+S.rep.perPage||2;
+  const css=baseCss(sz)+`.ps{font-size:8.6pt}.slip{border:1pt solid #000;display:flex;flex-direction:column;${per===2?`height:calc((${sz.h} - .7in - .35in)/2);`:"min-height:7in;"}}
+.slip+.cut{border-top:1pt dashed #999;margin:.17in 0;height:0}
+.slip .h{text-align:center;padding:6pt 0 2pt}.slip .h b{display:block;font-size:10.5pt}.slip .h span{font-size:8pt}.slip .h .t{font-weight:bold;letter-spacing:.15em;margin-top:4pt;font-size:9.5pt}
+.slip .who{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:1pt 8pt;padding:2pt 8pt 5pt;font-size:8.2pt;align-items:end}
+.slip .who b{border-bottom:.6pt solid #000;text-align:center;display:block}
+.slip .cols{display:grid;grid-template-columns:1fr 1.15fr 1.35fr .95fr;border-top:1pt solid #000;flex:1;min-height:0}
+.slip .cols>div{border-right:1pt solid #000;padding:0 0 3pt;display:flex;flex-direction:column}.slip .cols>div:last-child{border-right:0}
+.slip .ch{text-align:center;font-weight:bold;border-bottom:1pt solid #000;padding:2pt;font-size:8pt;margin-bottom:3pt}
+.slip .li{display:flex;justify-content:space-between;gap:4pt;padding:0 5pt;line-height:1.35}.slip .li.sub{padding-left:11pt}.slip .grp{font-weight:bold;padding:2pt 5pt 0;font-size:8pt}
+.slip .tot{display:grid;grid-template-columns:1fr 1.15fr 1.35fr .95fr;border-top:1pt solid #000;font-weight:bold}
+.slip .tot>div{border-right:1pt solid #000;padding:2pt 5pt;display:flex;justify-content:space-between}.slip .tot>div:last-child{border-right:0}
+.slip .net{padding:6pt 5pt;display:flex;flex-direction:column;gap:5pt}.slip .net .big{display:flex;justify-content:space-between;font-weight:bold;font-size:10pt}
+.slip .foot{border-top:1pt solid #000;display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:6pt;padding:4pt 8pt 6pt;font-size:8pt}
+.slip .foot .s b{display:block;margin-top:14pt}.slip .rcv{align-self:end;text-align:center}.slip .rcv div{border-top:.6pt solid #000;margin-top:22pt;font-size:7.5pt}
+.slip .note{font-size:7pt;padding:0 8pt 3pt;color:#333}`;
+  const slip=({e})=>{const t=totals(e),d=dm[e.dept]||{code:e.dept};
+    const li=(l,v,cls="")=>`<div class="li ${cls}"><span>${esc(l)}</span><span class="n">${v}</span></div>`;
+    const adjTypes=(S.catalog?.earnings||[]).filter(x=>x.kind==="adj");
+    const ot=adjTypes.filter(x=>/^OT/.test(x.code)),abs=adjTypes.filter(x=>x.sign<0),oth=adjTypes.filter(x=>x.sign>0&&!/^OT/.test(x.code)&&+e.adj?.[x.code]);
+    const av=x=>{const v=+e.adj?.[x.code]||0;return v?(x.sign<0?`(${fmt(v)})`:fmt(v)):""};
+    const others=Object.keys(e.ded||{}).filter(c=>!MAND.includes(c)&&c!=="WTAX"&&+e.ded[c]).sort((a,b)=>dedOrder()(a)-dedOrder()(b));
+    return `<div class="slip"><div class="h"><b>${esc(st.lgu)}</b><span>${esc(st.province)}</span><div class="t">PAY SLIP</div></div>
+    <div class="who"><span>Name of Employee:</span><b>${esc(e.name)}</b><span>Department:</span><b>${esc(d.code)}</b><span>Position:</span><b>${esc(e.position)}</b><span>Period Covered:</span><b>${esc(P.label)}</b></div>
+    <div class="cols"><div><div class="ch">CLAIMS</div>${li("BASIC SALARY",fmt(e.rate))}${li("PERA",fmtB(e.pera))}${(S.catalog?.earnings||[]).filter(x=>x.kind==="claim"&&+e.claims?.[x.code]).map(x=>li(x.name,fmt(e.claims[x.code]))).join("")}</div>
+     <div><div class="ch">ADJUSTMENTS - ADD (DEDUCT)</div><div class="grp">OVERTIME</div>${ot.map(x=>li(x.name.replace(/^Overtime – /,""),av(x),"sub")).join("")}
+      ${oth.length?`<div class="grp">OTHERS</div>${oth.map(x=>li(x.name,av(x),"sub")).join("")}`:""}<div class="grp">ABSENCES</div>${abs.map(x=>li(x.name,av(x),"sub")).join("")}</div>
+     <div><div class="ch">DEDUCTIONS</div><div class="grp">GOVERNMENT CONTRIBUTIONS</div>${li("GSIS",fmtB(e.ded?.GSIS_PS),"sub")}${li("HDMF",fmtB(e.ded?.HDMF_PS),"sub")}${li("PHIC",fmtB(e.ded?.PHIC_PS),"sub")}${li("Withholding Tax",fmtB(e.ded?.WTAX),"sub")}
+      <div class="grp">LOANS / ADVANCES</div>${others.length?others.map(c=>li(dmp[c]?.short||c,fmt(e.ded[c]),"sub")).join(""):li("None","","sub")}</div>
+     <div class="net"><div class="ch" style="margin:-0pt -5pt 0">NET PAY</div><div class="big"><span>PhP</span><span class="n">${fmt(t.net)}</span></div>
+      <div class="li" style="padding:0"><span>${esc(P.half1)}</span><span class="n">${fmt(t.h1)}</span></div><div class="li" style="padding:0"><span>${esc(P.half2)}</span><span class="n">${fmt(t.h2)}</span></div></div></div>
+    <div class="tot"><div><span>Total Claims</span><span class="n">${fmt(t.gross-t.adj)}</span></div><div><span>Net Adjustments</span><span class="n">${t.adj?fmt(t.adj):"-"}</span></div><div><span>Total Deductions</span><span class="n">${fmt(t.ded)}</span></div><div><span>PhP</span><span class="n">${fmt(t.net)}</span></div></div>
+    ${e.remarks?`<div class="note"><b>Remarks:</b> ${esc(e.remarks)}</div>`:""}
+    <div class="note">Employer share (not deducted): GSIS ${fmt(e.gov?.GSIS_GS)} · ECC ${fmt(e.gov?.GSIS_ECC)} · Pag-IBIG ${fmt(e.gov?.HDMF_GS)} · PhilHealth ${fmt(e.gov?.PHIC_GS)}</div>
+    <div class="foot"><div class="s">Prepared by:<b>${esc(st.preparedBy||"")}</b>${esc(st.preparedByTitle||"")}</div><div class="s">Noted by:<b>${esc(st.notedBy||"")}</b>${esc(st.notedByTitle||"")}</div><div class="rcv">Received by:<div>(Signature Over Printed Name)</div></div></div></div>`};
+  const pages=[];for(let i=0;i<list.length;i+=per)pages.push(list.slice(i,i+per));
+  const body=pages.map(pg=>`<section class="sheet ps">${pg.map(slip).join('<div class="cut"></div>')}</section>`).join("");
+  return {css,body:body||`<section class="sheet">No employees.</section>`,sz,title:"Payslips "+P.label};
+}
+function repRemit(){
+  const st=S.settings,P=S.period,dmp=dedMap(),sz=pageSize(false),list=entriesOf(S.rep.dept);
+  let codes=[...usedCodes(list)].sort((a,b)=>dedOrder()(a)-dedOrder()(b));if(S.rep.code!=="ALL")codes=codes.filter(c=>c===S.rep.code);
+  const gsMap={GSIS_PS:["GSIS_GS","GSIS_ECC"],HDMF_PS:["HDMF_GS"],PHIC_PS:["PHIC_GS"]};
+  const css=baseCss(sz)+`.rm{font-size:8.5pt}.rm h2{font-size:11pt;margin:0}.rm .sub{font-size:8.5pt;margin-bottom:6pt}
+.rm table{width:100%;margin-bottom:12pt;font-size:8.5pt}.rm th,.rm td{border:.6pt solid #000;padding:2pt 4pt}.rm th{background:#f1f1f1;font-size:7.5pt}.rm tfoot td{font-weight:bold;background:#f1f1f1}.rm .blk{break-inside:avoid-page}`;
+  const blocks=codes.map(c=>{const rows=list.filter(({e})=>+e.ded?.[c]);const gs=gsMap[c]||[];
+    let tp=0,tg={};const tr=rows.map(({e},i)=>{tp+=+e.ded[c];gs.forEach(g=>tg[g]=(tg[g]||0)+(+e.gov?.[g]||0));const tot=(+e.ded[c])+gs.reduce((s,g)=>s+(+e.gov?.[g]||0),0);
+      return `<tr><td class="c">${i+1}</td><td>${esc(e.name)}</td><td>${esc(e.dept)}</td><td class="n">${fmt(e.rate)}</td><td class="n">${fmt(e.ded[c])}</td>${gs.map(g=>`<td class="n">${fmt(e.gov?.[g])}</td>`).join("")}${gs.length?`<td class="n">${fmt(tot)}</td>`:""}</tr>`}).join("");
+    const gt=tp+Object.values(tg).reduce((a,b)=>a+b,0);
+    return `<div class="blk"><h2>${esc(dmp[c]?.name||c)}</h2><div class="sub">Remit to: <b>${esc(dmp[c]?.agency||"—")}</b> · ${rows.length} employee${rows.length>1?"s":""} · Total ₱${fmt(gs.length?gt:tp)}</div>
+    <table><thead><tr><th>No.</th><th>Name</th><th>Office</th><th>Monthly Rate</th><th>${gs.length?"Personal Share":"Amount"}</th>${gs.map(g=>`<th>${esc(GOV_LABEL[g])}</th>`).join("")}${gs.length?"<th>Total</th>":""}</tr></thead><tbody>${tr}</tbody>
+    <tfoot><tr><td></td><td colspan="3">TOTAL</td><td class="n">${fmt(tp)}</td>${gs.map(g=>`<td class="n">${fmt(tg[g])}</td>`).join("")}${gs.length?`<td class="n">${fmt(gt)}</td>`:""}</tr></tfoot></table></div>`}).join("");
+  const body=`<section class="sheet rm"><div class="c b" style="font-size:11pt">${esc(st.lgu)}</div><div class="c">${esc(st.province)}</div><div class="c b" style="margin:6pt 0 10pt;letter-spacing:.1em">SCHEDULE OF PAYROLL DEDUCTIONS FOR REMITTANCE<br><span style="font-weight:normal;letter-spacing:0">${esc(P.label)}${S.rep.dept!=="ALL"?" · "+esc(S.rep.dept):""}</span></div>${blocks||"No deductions."}
+   <div style="display:flex;justify-content:space-around;margin-top:24pt;break-inside:avoid"><div><div>Prepared by:</div><div class="signame">${esc(st.preparedBy||"")}</div><div class="c">${esc(st.preparedByTitle||"")}</div></div><div><div>Certified correct:</div><div class="signame">${esc(st.accountant||"")}</div><div class="c">${esc(st.accountantTitle||"")}</div></div></div></section>`;
+  return {css,body,sz,title:"Remittance "+P.label};
+}
+function repSummary(){
+  const st=S.settings,P=S.period,dmp=dedMap(),sz=pageSize(true),all=entriesOf("ALL"),T=sumBy(all);
+  const css=baseCss(sz)+`.sm{font-size:8pt}.sm table{width:100%;margin-bottom:12pt;font-size:8pt}.sm th,.sm td{border:.6pt solid #000;padding:2pt 4pt}.sm th{background:#f1f1f1;font-size:7.4pt}.sm tfoot td{font-weight:bold;background:#f1f1f1}.sm h3{font-size:9.5pt;margin:8pt 0 4pt}.two{display:grid;grid-template-columns:1.3fr 1fr;gap:16pt;align-items:start}`;
+  const rows=S.depts.map(d=>{const l=entriesOf(d.code);if(!l.length)return"";const t=sumBy(l);const oth=r2(t.ded-(t.codes.GSIS_PS||0)-(t.codes.HDMF_PS||0)-(t.codes.PHIC_PS||0)-(t.codes.WTAX||0));
+    return `<tr><td>${esc(d.code)}</td><td class="c">${l.length}</td><td class="n">${fmt(t.rate)}</td><td class="n">${fmt(t.pera)}</td><td class="n">${fmtB(t.claims+t.adj)}</td><td class="n">${fmt(t.gross)}</td><td class="n">${fmtB(t.codes.GSIS_PS)}</td><td class="n">${fmtB(t.codes.HDMF_PS)}</td><td class="n">${fmtB(t.codes.PHIC_PS)}</td><td class="n">${fmtB(t.codes.WTAX)}</td><td class="n">${fmtB(oth)}</td><td class="n">${fmt(t.ded)}</td><td class="n b">${fmt(t.net)}</td><td class="n">${fmt(t.h1)}</td><td class="n">${fmt(t.h2)}</td><td class="n">${fmt(t.gov)}</td></tr>`}).join("");
+  const oth=r2(T.ded-(T.codes.GSIS_PS||0)-(T.codes.HDMF_PS||0)-(T.codes.PHIC_PS||0)-(T.codes.WTAX||0));
+  const codes=Object.keys(T.codes).filter(c=>T.codes[c]).sort((a,b)=>dedOrder()(a)-dedOrder()(b));
+  const body=`<section class="sheet sm"><div class="c b" style="font-size:11pt">${esc(st.lgu)}</div><div class="c">${esc(st.province)}</div><div class="c b" style="margin:6pt 0 8pt;letter-spacing:.1em">PAYROLL SUMMARY · ${esc(String(P.label).toUpperCase())} · FUND: ${esc(P.fund||st.fund)}</div>
+  <table><thead><tr><th>Office</th><th>Emp.</th><th>Basic Salary</th><th>PERA</th><th>Claims / Adj.</th><th>Gross</th><th>GSIS PS</th><th>Pag-IBIG PS</th><th>PhilHealth PS</th><th>W/Tax</th><th>Other Ded.</th><th>Total Ded.</th><th>Net Pay</th><th>${esc(P.half1)}</th><th>${esc(P.half2)}</th><th>Gov't Share</th></tr></thead><tbody>${rows}</tbody>
+  <tfoot><tr><td>TOTAL</td><td class="c">${all.length}</td><td class="n">${fmt(T.rate)}</td><td class="n">${fmt(T.pera)}</td><td class="n">${fmtB(T.claims+T.adj)}</td><td class="n">${fmt(T.gross)}</td><td class="n">${fmt(T.codes.GSIS_PS||0)}</td><td class="n">${fmt(T.codes.HDMF_PS||0)}</td><td class="n">${fmt(T.codes.PHIC_PS||0)}</td><td class="n">${fmt(T.codes.WTAX||0)}</td><td class="n">${fmt(oth)}</td><td class="n">${fmt(T.ded)}</td><td class="n">${fmt(T.net)}</td><td class="n">${fmt(T.h1)}</td><td class="n">${fmt(T.h2)}</td><td class="n">${fmt(T.gov)}</td></tr></tfoot></table>
+  <div class="two"><div><h3>Deductions by type</h3><table><thead><tr><th>Deduction</th><th>Remit to</th><th>Employees</th><th>Amount</th></tr></thead><tbody>${codes.map(c=>`<tr><td>${esc(dmp[c]?.name||c)}</td><td>${esc(dmp[c]?.agency||"")}</td><td class="c">${all.filter(({e})=>+e.ded?.[c]).length}</td><td class="n">${fmt(T.codes[c])}</td></tr>`).join("")}</tbody><tfoot><tr><td colspan="3">TOTAL DEDUCTIONS</td><td class="n">${fmt(T.ded)}</td></tr></tfoot></table></div>
+  <div><h3>Government share (LGU counterpart)</h3><table><thead><tr><th>Contribution</th><th>Personal</th><th>Government</th><th>Total remittance</th></tr></thead><tbody>
+   <tr><td>GSIS Life &amp; Retirement</td><td class="n">${fmt(T.codes.GSIS_PS||0)}</td><td class="n">${fmt(T.govc.GSIS_GS||0)}</td><td class="n">${fmt((T.codes.GSIS_PS||0)+(T.govc.GSIS_GS||0))}</td></tr>
+   <tr><td>ECC</td><td class="n">—</td><td class="n">${fmt(T.govc.GSIS_ECC||0)}</td><td class="n">${fmt(T.govc.GSIS_ECC||0)}</td></tr>
+   <tr><td>Pag-IBIG</td><td class="n">${fmt(T.codes.HDMF_PS||0)}</td><td class="n">${fmt(T.govc.HDMF_GS||0)}</td><td class="n">${fmt((T.codes.HDMF_PS||0)+(T.govc.HDMF_GS||0))}</td></tr>
+   <tr><td>PhilHealth</td><td class="n">${fmt(T.codes.PHIC_PS||0)}</td><td class="n">${fmt(T.govc.PHIC_GS||0)}</td><td class="n">${fmt((T.codes.PHIC_PS||0)+(T.govc.PHIC_GS||0))}</td></tr></tbody>
+   <tfoot><tr><td>TOTAL</td><td class="n">${fmt((T.codes.GSIS_PS||0)+(T.codes.HDMF_PS||0)+(T.codes.PHIC_PS||0))}</td><td class="n">${fmt(T.gov)}</td><td class="n">${fmt((T.codes.GSIS_PS||0)+(T.codes.HDMF_PS||0)+(T.codes.PHIC_PS||0)+T.gov)}</td></tr></tfoot></table>
+   <div style="display:flex;justify-content:space-between;margin-top:20pt"><div><div>Prepared by:</div><div class="signame">${esc(st.preparedBy||"")}</div><div class="c">${esc(st.preparedByTitle||"")}</div></div><div><div>Noted by:</div><div class="signame">${esc(st.notedBy||"")}</div><div class="c">${esc(st.notedByTitle||"")}</div></div></div></div></div></section>`;
+  return {css,body,sz,title:"Payroll Summary "+P.label};
+}
+function registerRows(){const dmp=dedMap(),list=entriesOf(S.rep.dept),codes=[...usedCodes(list)].sort((a,b)=>dedOrder()(a)-dedOrder()(b));
+  const head=["Office","Section","Name","Position","Rate per Month","PERA","Other Claims","Adjustments","Gross",...codes.map(c=>dmp[c]?.short||c),"Total Deductions","Net Pay",S.period.half1,S.period.half2,"GSIS Gov't","ECC","Pag-IBIG Gov't","PhilHealth Gov't","Remarks"];
+  return [head,...list.map(({e})=>{const t=totals(e);return [e.dept,e.section||"",e.name,e.position,+e.rate||0,+e.pera||0,t.claims,t.adj,t.gross,...codes.map(c=>+e.ded?.[c]||0),t.ded,t.net,t.h1,t.h2,+e.gov?.GSIS_GS||0,+e.gov?.GSIS_ECC||0,+e.gov?.HDMF_GS||0,+e.gov?.PHIC_GS||0,e.remarks||""]})]}
+async function saveFile(filename,data){
+  if(!S.dl){toast("Downloads aren't available.");return}
+  try{await S.dl.save({filename,data});toast("File ready. Open it to print.")}catch(err){if(err?.code==="declined")return;if(err?.code==="rate_limited"){toast("A download prompt is already open.");return}toast("The file could not be saved here.")}
+}
+function downloadReport(){const r=S.rep,slug=(S.periodId||"")+(r.dept!=="ALL"?"-"+r.dept:"");
+  if(r.type==="register"){const rows=registerRows();const csv=rows.map(rw=>rw.map(c=>typeof c==="number"?c.toFixed(2):`"${String(c).replace(/"/g,'""')}"`).join(",")).join("\r\n");saveFile(`payroll-register-${slug}.csv`,"﻿"+csv);return}
+  const d=buildReport();saveFile(`${r.type==="payroll"?"general-payroll":r.type==="payslip"?"payslips":r.type==="remit"?"remittance":"payroll-summary"}-${slug}.html`,docWrap(d.title,d.css,d.body,d.sz));
+}
+function backup(){const data={exportedAt:new Date().toISOString(),settings:S.settings,catalog:S.catalog,departments:S.depts,employees:S.emps,period:S.period};saveFile(`payroll-backup-${S.periodId||"setup"}.json`,JSON.stringify(data,null,1))}
+
+
+/* ---------- SCHEDULED (FUTURE) DEDUCTIONS ---------- */
+const ymNow=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")};
+const addM=(ym,n)=>{let [y,m]=ym.split("-").map(Number);m+=n;y+=Math.floor((m-1)/12);m=((m-1)%12+12)%12+1;return y+"-"+String(m).padStart(2,"0")};
+const diffM=(a,b)=>{const [ay,am]=a.split("-").map(Number),[by,bm]=b.split("-").map(Number);return (by-ay)*12+(bm-am)};
+const ymLabel=ym=>{if(!ym)return"";const [y,m]=ym.split("-").map(Number);return MAB[m-1]+" "+y};
+function schedEnd(s){if(s.total&&+s.amt>0)return addM(s.start,Math.max(1,Math.ceil(r2(s.total)/(+s.amt)-1e-9))-1);return s.end||""}
+function schedCount(s){const e=schedEnd(s);return e?diffM(s.start,e)+1:null}
+function schedAmt(s,pid){if(!s||!+s.amt||!s.start||pid<s.start)return 0;const e=schedEnd(s);if(e&&pid>e)return 0;
+  if(s.total){const i=diffM(s.start,pid);return r2(Math.max(0,Math.min(+s.amt,+s.total-(+s.amt)*i)))}return +s.amt}
+function empSchedFor(emp,code,pid){let t=0;for(const s of Object.values(emp?.schedule||{}))if(s&&s.code===code)t+=schedAmt(s,pid);return r2(t)}
+function schedStatus(s){const now=ymNow(),e=schedEnd(s);if(s.start>now)return"upcoming";if(e&&e<now)return"ended";return"active"}
+function schedRemaining(s){const now=ymNow(),e=schedEnd(s);if(!e)return null;let t=0;for(let m=s.start>now?s.start:now;m<=e;m=addM(m,1))t+=schedAmt(s,m);return r2(t)}
+function allSched(){const out=[];for(const emp of Object.values(S.emps))for(const [sid,s] of Object.entries(emp.schedule||{}))if(s)out.push({sid,s,emp});return out}
+function defaultStart(){const n=addM(ymNow(),1),last=S.periodsIdx?.[0]?.id;return last&&addM(last,1)>n?addM(last,1):n}
+/* Push the change of a schedule into draft payrolls that already exist for the affected months. */
+async function applySchedDeltas(changes){
+  const drafts=(S.periodsIdx||[]).filter(p=>p.status!=="final");let touched=0;
+  for(const p of drafts){
+    let entries;
+    if(p.id===S.periodId&&S.period)entries=S.period.entries;
+    else{try{const snap=await S.db.doc("periods/"+p.id).get();entries=snap.exists?snap.data().entries||{}:null}catch{entries=null}}
+    if(!entries)continue;const patch={};
+    for(const {empId,oldS,newS} of changes){const ent=entries[empId];if(!ent)continue;
+      const codes=new Set([oldS?.code,newS?.code].filter(Boolean));const pd={};
+      for(const c of codes){const d=(newS&&newS.code===c?schedAmt(newS,p.id):0)-(oldS&&oldS.code===c?schedAmt(oldS,p.id):0);
+        if(Math.abs(d)>0.001)pd[c]=r2(Math.max(0,(+ent.ded?.[c]||0)+d))}
+      if(Object.keys(pd).length)patch[empId]={ded:pd}}
+    if(Object.keys(patch).length){if(p.id===S.periodId&&S.period)deepMerge(S.period.entries,patch);write("periods/"+p.id,{entries:patch});touched++}
+  }
+  return touched;
+}
+function vScheduled(m){
+  const f=S.schF||(S.schF={status:"open",dept:"ALL",code:"ALL"}),dmp=dedMap(),dm=deptMap();
+  const all=allSched();
+  const list=all.filter(({s,emp})=>{const st=schedStatus(s);return (f.status==="all"||(f.status==="open"?st!=="ended":st===f.status))&&(f.dept==="ALL"||emp.dept===f.dept)&&(f.code==="ALL"||s.code===f.code)})
+    .sort((a,b)=>a.s.start.localeCompare(b.s.start)||((dm[a.emp.dept]?.order??99)-(dm[b.emp.dept]?.order??99))||a.emp.name.localeCompare(b.emp.name));
+  const nxt=defaultStart(),startNext=all.filter(({s})=>s.start===nxt),up=all.filter(({s})=>schedStatus(s)==="upcoming");
+  const codesUsed=[...new Set(all.map(x=>x.s.code))].sort((a,b)=>dedOrder()(a)-dedOrder()(b));
+  const chip=(v,l)=>`<button class="chip" data-act="sch-filter" data-v="${v}" aria-pressed="${f.status===v}">${l}</button>`;
+  m.innerHTML=`<div class="stack"><div class="spread"><div><h1 style="font-size:22px">Scheduled deductions</h1><div class="muted">Loans and other deductions entered ahead of time. Each one is added automatically to every payroll from its start month to its end month.</div></div>
+   ${S.canWrite?`<button class="btn primary" data-act="sched-new">+ Schedule a deduction</button>`:""}</div>
+   <div class="stats"><div class="stat"><div class="eyebrow">Upcoming</div><div class="v">${up.length}</div><div class="s">not started yet</div></div>
+    <div class="stat"><div class="eyebrow">Starting ${esc(ymLabel(nxt))}</div><div class="v">${startNext.length}</div><div class="s">₱${fmt(startNext.reduce((t,x)=>t+schedAmt(x.s,nxt),0))} in the first month</div></div>
+    <div class="stat"><div class="eyebrow">Due in ${esc(ymLabel(nxt))}</div><div class="v">₱${fmt(all.reduce((t,x)=>t+schedAmt(x.s,nxt),0))}</div><div class="s">all scheduled items that month</div></div></div>
+   <div class="row"><div class="chips">${chip("open","Upcoming &amp; active")}${chip("upcoming","Upcoming")}${chip("active","Active")}${chip("ended","Ended")}${chip("all","All")}</div>
+    <select id="schDept" aria-label="Office"><option value="ALL">All offices</option>${S.depts.map(d=>`<option value="${esc(d.code)}" ${d.code===f.dept?"selected":""}>${esc(d.code)}</option>`).join("")}</select>
+    <select id="schCode" aria-label="Deduction"><option value="ALL">All deductions</option>${codesUsed.map(c=>`<option value="${esc(c)}" ${c===f.code?"selected":""}>${esc(dmp[c]?.name||c)}</option>`).join("")}</select></div>
+   <div class="panel tbl-wrap"><table class="t"><thead><tr><th>Employee</th><th>Deduction</th><th class="n">Monthly</th><th>Start</th><th>End</th><th class="n">Months</th><th class="n">Total</th><th class="n">Remaining</th><th>Status</th><th>Reference / note</th><th></th></tr></thead><tbody>
+   ${list.map(({sid,s,emp})=>{const st=schedStatus(s),n=schedCount(s),tot=s.total?+s.total:(n?r2(n*(+s.amt)):null),rem=schedRemaining(s);
+     return `<tr><td><b>${esc(emp.name)}</b><br><span class="muted" style="font-size:12px">${esc(emp.dept)}</span></td><td>${esc(dmp[s.code]?.name||s.code)}</td><td class="n">${fmt(s.amt)}</td><td>${esc(ymLabel(s.start))}</td><td>${s.end||s.total?esc(ymLabel(schedEnd(s))):'<span class="muted">Until stopped</span>'}</td>
+     <td class="n">${n??"—"}</td><td class="n">${tot!=null?fmt(tot):"—"}</td><td class="n">${rem!=null?fmt(rem):"—"}</td>
+     <td><span class="pill ${st==="upcoming"?"gov":st==="active"?"final":"draft"}">${st==="upcoming"?"Upcoming":st==="active"?"Active":"Ended"}</span></td><td>${esc(s.ref||"")}${s.note?`<br><span class="muted" style="font-size:12px">${esc(s.note)}</span>`:""}</td>
+     <td>${S.canWrite?`<div class="row" style="flex-wrap:nowrap"><button class="btn sm" data-act="sched-edit" data-id="${esc(emp.id)}" data-sid="${esc(sid)}">Edit</button><button class="btn sm ghost danger" data-act="sched-del" data-id="${esc(emp.id)}" data-sid="${esc(sid)}">Remove</button></div>`:""}</td></tr>`}).join("")||`<tr><td colspan="11" class="muted" style="padding:24px 10px">No scheduled deductions here yet. Use “Schedule a deduction” to enter a loan or deduction that starts in a coming month, for one employee or a whole office at once.</td></tr>`}
+   </tbody></table></div></div>`;
+}
+let schDraft=null;
+function schedModal(opts={}){
+  const ed=opts.sid?S.emps[opts.id]?.schedule?.[opts.sid]:null;
+  schDraft={sid:opts.sid||null,fixedEmp:opts.sid?opts.id:null,sel:new Set(opts.id?[opts.id]:[]),dept:opts.id?S.emps[opts.id]?.dept:"ALL",q:"",
+    code:ed?.code||"",amt:ed?.amt??"",start:ed?.start||defaultStart(),endMode:ed?(ed.total?"total":ed.end?(ed.end===ed.start?"once":"end"):"open"):"end",end:ed?.end||addM(defaultStart(),11),total:ed?.total??"",ref:ed?.ref||"",note:ed?.note||""};
+  renderSched();
+}
+function readSched(){const d=schDraft;if(!$("#scCode"))return;d.code=$("#scCode").value;d.amt=$("#scAmt").value;d.start=$("#scStart").value;d.endMode=$("input[name=scEnd]:checked")?.value||"end";d.end=$("#scEndM")?.value||d.end;d.total=$("#scTotal")?.value??d.total;d.ref=$("#scRef").value;d.note=$("#scNote").value;
+  if(d.code==="__new"&&$("#scNName")){d.nn={name:$("#scNName").value,short:$("#scNShort").value,group:$("#scNGroup").value,agency:$("#scNAgency").value}}}
+function schedFromDraft(){const d=schDraft,amt=parseNum(d.amt)||0,s={code:d.code,amt,start:d.start};
+  if(d.endMode==="end")s.end=d.end;else if(d.endMode==="once")s.end=d.start;else if(d.endMode==="total"){const t=parseNum(d.total)||0;if(t)s.total=t}
+  if(d.ref.trim())s.ref=d.ref.trim();if(d.note.trim())s.note=d.note.trim();return s}
+function schedPreview(){const d=schDraft;if(!/^\d{4}-\d{2}$/.test(d.start||""))return"Choose a start month.";const s=schedFromDraft();if(!s.amt)return"Enter the monthly amount.";
+  if(d.endMode==="end"&&(!s.end||s.end<s.start))return"The end month must be on or after the start month.";
+  if(d.endMode==="total"&&!s.total)return"Enter the total amount to collect.";
+  const n=schedCount(s),e=schedEnd(s);
+  if(!n)return`₱${fmt(s.amt)} every month starting ${ymLabel(s.start)}, until you stop it.`;
+  const last=schedAmt(s,e),tot=r2(Array.from({length:n},(_,i)=>schedAmt(s,addM(s.start,i))).reduce((a,b)=>a+b,0));
+  return `${n} monthly deduction${n>1?"s":""} of ₱${fmt(s.amt)}, ${ymLabel(s.start)}${n>1?" to "+ymLabel(e):""}${n>1&&Math.abs(last-s.amt)>0.001?`; last month ₱${fmt(last)}`:""}. Total ₱${fmt(tot)} per employee.`}
+function renderSched(){
+  const d=schDraft,dmp=dedMap(),ded=(S.catalog?.deductions||[]).filter(x=>x.active!==false&&!MAND.includes(x.code)),dm=deptMap();
+  const emps=Object.values(S.emps).filter(x=>x.active!==false&&(d.dept==="ALL"||x.dept===d.dept)&&(!d.q||x.name.toLowerCase().includes(d.q.toLowerCase())))
+    .sort((a,b)=>((dm[a.dept]?.order??99)-(dm[b.dept]?.order??99))||((a.seq??999)-(b.seq??999)));
+  const fx=d.fixedEmp?S.emps[d.fixedEmp]:null;
+  $("#modalCard").className="modal-card";openEntryId=null;
+  $("#modalCard").innerHTML=`<div class="modal-h"><div><div class="eyebrow">${d.sid?"Edit scheduled deduction":"Schedule a deduction"}</div><h2 style="font-size:18px">${fx?esc(fx.name):"Deduct from a future payroll"}</h2></div><button class="btn ghost" data-act="close" aria-label="Close">✕</button></div>
+  <div class="modal-b">
+   <div class="form">
+    <label class="field"><span>Deduction</span><select id="scCode"><option value="">Choose…</option>${Object.entries(GROUPS).map(([g,gn])=>{const it=ded.filter(x=>x.group===g);return it.length?`<optgroup label="${esc(gn)}">${it.map(x=>`<option value="${esc(x.code)}" ${x.code===d.code?"selected":""}>${esc(x.name)}</option>`).join("")}</optgroup>`:""}).join("")}<option value="__new" ${d.code==="__new"?"selected":""}>+ New deduction type not in the list…</option></select></label>
+    <label class="field"><span>Monthly amount (₱)</span><input type="text" inputmode="decimal" id="scAmt" value="${esc(d.amt)}" placeholder="0.00"></label>
+    <label class="field"><span>Start month</span><input type="month" id="scStart" value="${esc(d.start)}"></label>
+    <label class="field"><span>Reference no. (optional)</span><input type="text" id="scRef" value="${esc(d.ref)}" placeholder="Loan / voucher no."></label>
+   </div>
+   ${d.code==="__new"?`<fieldset><legend>New deduction type</legend><div class="form"><label class="field"><span>Name</span><input type="text" id="scNName" value="${esc(d.nn?.name||"")}" placeholder="e.g. Landbank Salary Loan"></label><label class="field"><span>Short label (column header)</span><input type="text" id="scNShort" value="${esc(d.nn?.short||"")}"></label>
+    <label class="field"><span>Group</span><select id="scNGroup">${Object.entries(GROUPS).filter(([g])=>g!=="GOV").map(([g,n])=>`<option value="${g}" ${g===(d.nn?.group||"LOAN")?"selected":""}>${n}</option>`).join("")}</select></label><label class="field"><span>Remit to</span><input type="text" id="scNAgency" value="${esc(d.nn?.agency||"")}"></label></div></fieldset>`:""}
+   <fieldset><legend>How long</legend><div class="stack" style="gap:8px">
+    <label class="check"><input type="radio" name="scEnd" value="end" ${d.endMode==="end"?"checked":""}> Until end month <input type="month" id="scEndM" value="${esc(d.end)}" style="margin-left:6px"></label>
+    <label class="check"><input type="radio" name="scEnd" value="total" ${d.endMode==="total"?"checked":""}> Until a total amount is collected ₱ <input type="text" inputmode="decimal" id="scTotal" value="${esc(d.total)}" placeholder="Loan amount" style="width:140px"></label>
+    <label class="check"><input type="radio" name="scEnd" value="once" ${d.endMode==="once"?"checked":""}> One time only (start month)</label>
+    <label class="check"><input type="radio" name="scEnd" value="open" ${d.endMode==="open"?"checked":""}> Every month until I stop it</label></div>
+    <p id="scPrev" style="margin:10px 0 0;font-weight:600"></p></fieldset>
+   ${fx?"":`<fieldset><legend>Employees · <span id="scCount">${d.sel.size}</span> selected</legend>
+    <div class="row" style="margin-bottom:8px"><select id="scDept" aria-label="Office"><option value="ALL">All offices</option>${S.depts.map(x=>`<option value="${esc(x.code)}" ${x.code===d.dept?"selected":""}>${esc(x.code)}</option>`).join("")}</select>
+     <input type="text" id="scQ" placeholder="Find employee" value="${esc(d.q)}" style="width:180px" aria-label="Find employee"><button class="btn sm" data-act="sc-all">Select all shown</button><button class="btn sm ghost" data-act="sc-none">Clear</button></div>
+    <div style="max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:6px 10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:2px 12px">
+    ${emps.map(x=>`<label class="check" style="padding:3px 0"><input type="checkbox" data-sc-emp="${esc(x.id)}" ${d.sel.has(x.id)?"checked":""}> <span>${esc(x.name)} <span class="muted" style="font-size:11.5px">${esc(x.dept)}</span></span></label>`).join("")||'<span class="muted">No employees match.</span>'}</div></fieldset>`}
+   <label class="field"><span>Note (optional)</span><input type="text" id="scNote" value="${esc(d.note)}" placeholder="e.g. Approved 20 Nov 2026"></label>
+   <p class="muted" style="margin:0;font-size:12.5px">Payrolls created for these months will include this deduction automatically. Draft payrolls that already exist for those months are updated now; final payrolls are not changed.</p>
+  </div>
+  <div class="modal-f"><button class="btn" data-act="close">Cancel</button><button class="btn primary" data-act="sched-save">${d.sid?"Save changes":"Schedule deduction"}</button></div>`;
+  $("#modal").hidden=false;updateSchedPrev();
+}
+function updateSchedPrev(){readSched();const p=$("#scPrev");if(p)p.textContent=schedPreview()}
+async function saveSched(){
+  readSched();const d=schDraft;
+  if(!d.code){toast("Choose a deduction.");return}
+  if(d.code==="__new"){const name=(d.nn?.name||"").trim();if(!name){toast("Enter a name for the new deduction type.");return}
+    const arr=S.catalog.deductions||[];let code=name.toUpperCase().replace(/[^A-Z0-9]+/g,"_").replace(/^_|_$/g,"").slice(0,24)||"DED";let c2=code,i=2;while(arr.some(x=>x.code===c2))c2=code+"_"+i++;
+    const item={code:c2,name,short:(d.nn.short||"").trim()||name,group:d.nn.group||"LOAN",agency:(d.nn.agency||"").trim(),order:arr.length+1,active:true};
+    const cat={...S.catalog,deductions:[...arr,item]};write("config/catalog",cat,"set");S.catalog=cat;d.code=c2}
+  const msg=schedPreview(),s=schedFromDraft();
+  if(!s.amt||!/^\d{4}-\d{2}$/.test(s.start)||(d.endMode==="end"&&(!s.end||s.end<s.start))||(d.endMode==="total"&&!s.total)){toast(msg);return}
+  const ids=d.fixedEmp?[d.fixedEmp]:[...d.sel];if(!ids.length){toast("Select at least one employee.");return}
+  s.createdAt=new Date().toISOString().slice(0,10);
+  const changes=[];
+  for(const id of ids){const sid=d.sid||("S"+Date.now().toString(36)+Math.random().toString(36).slice(2,6));const oldS=d.sid?S.emps[id]?.schedule?.[d.sid]:null;
+    if(oldS?.createdAt)s.createdAt=oldS.createdAt;
+    const emp=S.emps[id];if(!emp)continue;emp.schedule={...(emp.schedule||{}),[sid]:{...s}};write("employees/"+id,{schedule:{[sid]:{...s}}});changes.push({empId:id,oldS,newS:s})}
+  closeModal();const n=await applySchedDeltas(changes);render();
+  toast(`${d.sid?"Updated":"Scheduled"} for ${ids.length} employee${ids.length>1?"s":""}${n?` · ${n} draft payroll${n>1?"s":""} updated`:""}.`);
+}
+async function delSched(id,sid,btn){
+  if(btn.dataset.confirm!=="1"){btn.dataset.confirm="1";btn.textContent="Confirm remove";return}
+  const emp=S.emps[id],oldS=emp?.schedule?.[sid];if(!oldS)return;
+  emp.schedule[sid]=null;write("employees/"+id,{schedule:{[sid]:null}});
+  const n=await applySchedDeltas([{empId:id,oldS,newS:null}]);render();toast("Scheduled deduction removed"+(n?` and taken out of ${n} draft payroll${n>1?"s":""}`:"")+".");
+}
+
+/* ---------- events ---------- */
+function onClick(ev){
+  const b=ev.target.closest("[data-act]");if(!b)return;const a=b.dataset.act,id=b.dataset.id;
+  switch(a){
+    case"close":closeModal();break;
+    case"new-period":if(S.canWrite&&S.settings)newPeriodModal();break;
+    case"create-period":createPeriod();break;
+    case"edit-period":editPeriodModal();break;
+    case"save-period":savePeriod();break;
+    case"finalize":setStatus("final");break;
+    case"reopen":setStatus("draft");break;
+    case"recompute-all":recomputeAll();break;
+    case"sync-emps":syncEmps();break;
+    case"goto-encode":S.dept=b.dataset.dept;ls.set("dept",S.dept);go("encode");break;
+    case"goto-report":S.rep.type=b.dataset.type;S.rep.dept=b.dataset.dept;S.rep.emp="ALL";go("reports");break;
+    case"open-entry":openEntry(id);break;
+    case"reset-mand":{const e=S.period.entries[id];const p=mandPatch({...e,manual:{}});p.manual={};[...MAND,...GOVC].forEach(k=>p.manual[k]=false);patchEntry(id,p);if(S.recurring&&S.emps[id]){const ov={};[...MAND,...GOVC].forEach(k=>ov[k]=null);write("employees/"+id,{overrides:ov})}renderEntry();toast("Contributions computed from the rate.");break}
+    case"calc-absence":{const e=S.period.entries[id],R=S.settings.rates,daily=(+e.rate||0)/(+R.workDays||22);const days=parseNum($("#lwopDays").value)||0,mins=parseNum($("#tardyMin").value)||0;
+      patchEntry(id,{adj:{LWOP:r2(daily*days),TARDY:r2(daily/(+R.hoursPerDay||8)/60*mins)},meta:{lwopDays:days||"",tardyMin:mins||""}});renderEntry();break}
+    case"remove-entry":if(b.dataset.confirm!=="1"){b.dataset.confirm="1";b.textContent="Click again to remove";return}
+      delete S.period.entries[id];write("periods/"+S.periodId,{entries:{[id]:null}});closeModal();render();toast("Removed from this payroll. The employee record is unchanged.");break;
+    case"entry-payslip":S.rep={...S.rep,type:"payslip",dept:S.period.entries[id].dept,emp:id};closeModal();go("reports");break;
+    case"new-emp":editEmp(null);break;
+    case"edit-emp":editEmp(id);break;
+    case"rec-del":readEmpForm();delete empDraft.recurring[b.dataset.code];renderEmp();break;
+    case"save-emp":saveEmp();break;
+    case"save-settings":saveSettings();break;
+    case"save-depts":saveDepts();break;
+    case"save-ded":saveCatalog("ded");break;
+    case"save-earn":saveCatalog("earn");break;
+    case"add-ded":addTypeModal("ded");break;
+    case"add-earn":addTypeModal("earn");break;
+    case"add-dept":addTypeModal("dept");break;
+    case"create-type":createType(b.dataset.kind);break;
+    case"init-defaults":initDefaults();break;
+    case"rep-type":S.rep.type=b.dataset.type;render();break;
+    case"zoom":S.rep.zoom=Math.min(1.5,Math.max(.3,r2(S.rep.zoom+ +b.dataset.z)));ls.set("zoom",S.rep.zoom);render();break;
+    case"download-report":downloadReport();break;
+    case"backup":backup();break;
+    case"goto-sched":go("scheduled");break;
+    case"sch-filter":S.schF.status=b.dataset.v;render();break;
+    case"sched-new":schedModal();break;
+    case"sched-for":schedModal({id});break;
+    case"sched-edit":schedModal({id,sid:b.dataset.sid});break;
+    case"sched-del":delSched(id,b.dataset.sid,b);break;
+    case"sched-save":saveSched();break;
+    case"sc-all":readSched();$$("[data-sc-emp]").forEach(c=>schDraft.sel.add(c.dataset.scEmp));renderSched();break;
+    case"sc-none":readSched();schDraft.sel.clear();renderSched();break;
+  }
+}
+function onChange(ev){
+  const t=ev.target;
+  if(t.matches("input[data-k],textarea[data-k]")){saveField(t.dataset.id,t.dataset.k,t.value);if(t.dataset.k!=="remarks"){const e=S.period?.entries[t.dataset.id];if(e){const k=t.dataset.k;const v=k.includes(".")?e[k.split(".")[0]]?.[k.split(".")[1]]:e[k];t.value=fmtB(v)}}return}
+  if(t.id==="deptSel"){S.dept=t.value;ls.set("dept",S.dept);render();return}
+  if(t.id==="recurTog"){S.recurring=t.checked;ls.set("recurring",S.recurring);return}
+  if(t.id==="addCol"&&t.value){const k="cols:"+S.dept,c=ls.get(k,[]);c.push(t.value);ls.set(k,c);render();return}
+  if(t.id==="empDept"){S.empDept=t.value;render();return}
+  if(t.id==="schDept"){S.schF.dept=t.value;render();return}
+  if(t.id==="schCode"){S.schF.code=t.value;render();return}
+  if(t.dataset.scEmp){t.checked?schDraft.sel.add(t.dataset.scEmp):schDraft.sel.delete(t.dataset.scEmp);$("#scCount").textContent=schDraft.sel.size;return}
+  if(t.id==="scDept"){readSched();schDraft.dept=t.value;renderSched();return}
+  if(t.id==="scCode"){readSched();renderSched();return}
+  if(["scAmt","scStart","scEndM","scTotal"].includes(t.id)||t.name==="scEnd"){updateSchedPrev();return}
+  if(t.id==="recAdd"&&t.value){readEmpForm();empDraft.recurring[t.value]={amt:0};renderEmp();const i=$(`[data-rec="${t.value}"][data-rf="amt"]`);i&&i.focus();return}
+  if(t.dataset.rep){const k=t.dataset.rep;S.rep[k]=k==="perPage"?+t.value:t.value;if(k==="dept")S.rep.emp="ALL";render();return}
+}
+let searchT;
+document.addEventListener("input",ev=>{const t=ev.target;
+  if(t.id==="gridSearch"){clearTimeout(searchT);searchT=setTimeout(()=>{S.search=t.value;render();const g=$("#gridSearch");if(g){g.focus();g.setSelectionRange(g.value.length,g.value.length)}},250)}
+  if(t.id==="empQ"){clearTimeout(searchT);searchT=setTimeout(()=>{S.empQ=t.value;render();const g=$("#empQ");if(g){g.focus();g.setSelectionRange(g.value.length,g.value.length)}},250)}
+  if(["scAmt","scTotal"].includes(t.id))updateSchedPrev();
+  if(t.id==="scQ"){clearTimeout(searchT);searchT=setTimeout(()=>{readSched();schDraft.q=t.value;renderSched();const g=$("#scQ");if(g){g.focus();g.setSelectionRange(g.value.length,g.value.length)}},250)}
+});
+document.addEventListener("focusin",ev=>{const t=ev.target;if(t.matches("table.grid input,.ded-grid input")){const v=parseNum(t.value);t.value=v?String(v):"";t.select()}});
+document.addEventListener("focusout",ev=>{const t=ev.target;if(t.matches("table.grid input,.ded-grid input")&&!t.dataset.k){}});
+function onKey(ev){
+  if(ev.key==="Escape"&&!$("#modal").hidden){closeModal();return}
+  const t=ev.target;if(!t.matches("table.grid input"))return;
+  if(ev.key==="Enter"||ev.key==="ArrowDown"||ev.key==="ArrowUp"){
+    ev.preventDefault();const td=t.closest("td"),tr=td.parentElement,idx=[...tr.children].indexOf(td);
+    let n=ev.key==="ArrowUp"?tr.previousElementSibling:tr.nextElementSibling;while(n&&!n.dataset.id)n=ev.key==="ArrowUp"?n.previousElementSibling:n.nextElementSibling;
+    t.blur();if(n){const i=n.children[idx]?.querySelector("input");i&&i.focus()}
+  }
+}
+boot();
+</script>
+<script src="/payroll/restore.js"></script>
+
+</body></html>

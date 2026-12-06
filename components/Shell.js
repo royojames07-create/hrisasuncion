@@ -34,6 +34,8 @@ const NAV = [
     ['/ipcr', 'IPCR Ratings', Award],
     ['/trainings', 'Trainings', GraduationCap],
     ['/service', 'Service History', History],
+  ]],
+  ['Salaries & Payroll', [
     ['/salary', 'Salaries & Rates', Wallet],
     ['/payroll', 'Payroll', Banknote],
   ]],

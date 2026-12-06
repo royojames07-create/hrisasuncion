@@ -447,3 +447,8 @@ details.more > summary { cursor: pointer; color: var(--brand); font-weight: 600;
 .slip .note { font-size: 7pt; padding: 0 8pt 3pt; color: #333; }
 .slip .ps-or { font-size: 7.5pt; padding: 3pt 8pt; border-top: .6pt solid #000; }
 @media print { .ps-sheet { box-shadow: none; margin: 0; width: auto; } }
+/* Print preview (Certificates): watermark, shown only when printing a preview */
+.preview-mark { display: none; }
+@media print {
+  body.print-preview .preview-mark { display: block; position: fixed; top: 45%; left: 50%; transform: translate(-50%, -50%) rotate(-30deg); font: 700 40pt Arial, Helvetica, sans-serif; color: rgba(200, 0, 0, .18); white-space: nowrap; z-index: 9999; pointer-events: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

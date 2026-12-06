@@ -64,6 +64,14 @@ export default function Certificates() {
   const relKey = [o.kind, id, o.date, o.orNo, o.orDate, o.kind === 'Service Record' || o.kind === 'Payslip' ? '' : o.purpose, o.rata, o.mobile, o.magna, o.kind === 'Certificate of Employment with Compensation' ? JSON.stringify(comp) : '', usesPayroll && netpay && netpay.period ? `${netpay.period.id}:${netpay.net}` : ''].join('|');
   const { controlNo, release: rec } = useRelease(relKey);
   const release = (format) => rec({ type: o.kind, employeeId: e.id, employee: e.name, orNo: o.orNo, orDate: o.orDate, issuedOn: o.date, purpose: o.kind === 'Service Record' ? '' : o.kind === 'Payslip' ? (netpay && netpay.period ? netpay.period.label : '') : o.purpose, format, signatory: o.sigName });
+  // Print preview: opens the print window without giving a control number or logging a release;
+  // the copy is marked PREVIEW so it can't pass for a released document.
+  function previewDoc() {
+    document.body.classList.add('print-preview');
+    const done = () => { document.body.classList.remove('print-preview'); window.removeEventListener('afterprint', done); };
+    window.addEventListener('afterprint', done);
+    setTimeout(() => { window.print(); setTimeout(done, 1000); }, 50);
+  }
   async function printDoc() {
     try { await release('Print / PDF'); setTimeout(() => window.print(), 250); } catch (err) { toast(err.message, true); }
   }
@@ -121,6 +129,7 @@ export default function Certificates() {
         )}
         <div className="row">
           <button className="primary" disabled={!e || (usesPayroll && !(netpay && netpay.period))} onClick={printDoc}>Print / Save as PDF</button>
+          <button disabled={!e || (usesPayroll && !(netpay && netpay.period))} onClick={previewDoc} title="Opens the print window without giving a control number or recording it in Released Documents">Print preview (not logged)</button>
           {o.kind === 'Service Record' && e && <button onClick={() => attempt(async () => { const c = await release('Excel'); await downloadServiceRecordXlsx({ emp: e, rows: srRows, settings, date: o.date, sigName: o.sigName, sigPos: o.sigPos, controlNo: c, orNo: o.orNo, orDate: o.orDate, paper: o.paper }); return true; }, 'Service Record downloaded.')}>Download (.xlsx)</button>}
           {o.kind === 'Service Record' && e && <button onClick={() => attempt(async () => { const c = await release('Word'); await downloadServiceRecordDocx({ emp: e, rows: srRows, date: o.date, sigName: o.sigName, sigPos: o.sigPos, controlNo: c, orNo: o.orNo, orDate: o.orDate, paper: o.paper }); return true; }, 'Service Record downloaded as Word.')}>Download (Word)</button>}
           {e && <span className="small">{controlNo ? <>Released as <b>{controlNo}</b></> : <span className="muted">A control number is given when you print or download.</span>}</span>}
@@ -128,6 +137,7 @@ export default function Certificates() {
         </div>
       </div>
 
+      <div className="preview-mark" aria-hidden="true">PREVIEW · NOT RELEASED</div>
       {!e && <div className="note noprint">Pick an employee to see the certificate.</div>}
 
       {e && o.kind === 'Certificate of Employment' && <CoeDoc e={e} o={o} settings={settings} controlNo={controlNo} />}

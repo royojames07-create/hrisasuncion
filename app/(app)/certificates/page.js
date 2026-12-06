@@ -38,7 +38,8 @@ export default function Certificates() {
   useEffect(() => { if (!loading) setO((x) => ({ ...x, sigName: x.sigName || settings.certSignatoryName, sigPos: x.sigPos || settings.certSignatoryPosition })); }, [loading, settings]);
   const set = (k) => (ev) => setO({ ...o, [k]: ev.target.value, ...(k === 'kind' && ev.target.value === 'Certificate of Employment with Compensation' && o.purpose === 'whatever legitimate purpose it may serve best' ? { purpose: 'whatever legal purpose it may serve' } : {}), ...(k === 'kind' && ev.target.value === 'Certificate of Employment' && o.purpose === 'whatever legal purpose it may serve' ? { purpose: 'whatever legitimate purpose it may serve best' } : {}) });
   const [comp, setComp] = useState({});
-  useEffect(() => { if (e) setComp(defaultComp(e)); }, [e && e.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // allowances are encoded for each request, starting from what the employee record has
+  useEffect(() => { if (e) { setComp(defaultComp(e)); setO((x) => ({ ...x, rata: e.rata || '', mobile: e.mobileAllowance || '', magna: e.magnaCarta || '' })); } }, [e && e.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const srRows = useMemo(() => {
     if (!e) return [];
@@ -48,7 +49,7 @@ export default function Certificates() {
 
   // Every printed or downloaded document is recorded with the next control number; printing the same
   // document again (same employee, type, date and O.R.) keeps its number.
-  const relKey = [o.kind, id, o.date, o.orNo, o.orDate, o.kind === 'Service Record' ? '' : o.purpose, o.kind === 'Certificate of Employment with Compensation' ? JSON.stringify(comp) : ''].join('|');
+  const relKey = [o.kind, id, o.date, o.orNo, o.orDate, o.kind === 'Service Record' ? '' : o.purpose, o.rata, o.mobile, o.magna, o.kind === 'Certificate of Employment with Compensation' ? JSON.stringify(comp) : ''].join('|');
   const { controlNo, release: rec } = useRelease(relKey);
   const release = (format) => rec({ type: o.kind, employeeId: e.id, employee: e.name, orNo: o.orNo, orDate: o.orDate, issuedOn: o.date, purpose: o.kind === 'Service Record' ? '' : o.purpose, format, signatory: o.sigName });
   async function printDoc() {
@@ -77,6 +78,9 @@ export default function Certificates() {
             <label className="f" style={{ gridColumn: 'span 2' }}><span>Purpose (“…issued to the above-named person for …”)</span><input list="coe-purposes" value={o.purpose} onChange={set('purpose')} /><datalist id="coe-purposes">{['whatever legitimate purpose it may serve best', 'loan purposes', 'employment purposes', 'credit card application', 'motorcycle loan', 'housing loan', 'scholarship application', 'travel abroad'].map((x) => <option key={x} value={x} />)}</datalist></label>
             <label className="f"><span>Include salary?</span><select value={o.salary} onChange={set('salary')}><option>Yes</option><option>No</option></select></label>
             <label className="f"><span>Include PERA and allowances?</span><select value={o.allowances} onChange={set('allowances')}><option>Yes</option><option>No</option></select></label>
+            <label className="f"><span>RATA (monthly, ₱)</span><input value={o.rata || ''} onChange={set('rata')} placeholder="e.g. 15,300.00" /></label>
+            <label className="f"><span>Mobile Allowance (monthly, ₱)</span><input value={o.mobile || ''} onChange={set('mobile')} placeholder="e.g. 5,000.00" /></label>
+            <label className="f"><span>Magna Carta (monthly, ₱)</span><input value={o.magna || ''} onChange={set('magna')} placeholder="e.g. 10,128.30" /></label>
             <label className="f"><span>Good moral character paragraph?</span><select value={o.character} onChange={set('character')}><option>Yes</option><option>No</option></select></label>
             <label className="f"><span>Monthly amount (blank = from the record)</span><input value={o.monthly} onChange={set('monthly')} placeholder={e ? (e.employmentStatus === 'HONORARIUM' ? hr.money(e.monthlyRate) : hr.isJoCos(e) ? `${hr.money(hr.num(e.dailyRate) * 22)} (daily × 22)` : hr.money(hr.num(e.actualSalary) / 12)) : ''} /></label>
             <label className="f"><span>From (blank = date of appointment / employment)</span><input type="date" value={o.from} onChange={set('from')} /></label>

@@ -41,9 +41,10 @@ export default function CoeDoc({ e, o, settings, controlNo }) {
   const extras = [];
   if (plantilla && o.allowances === 'Yes') {
     extras.push(`Personnel Economic Relief Assistance of Two Thousand Pesos, (PhP2,000.00)`);
-    if (hr.num(e.rata)) extras.push(`Monthly Representation and Transportation Allowance (RATA) of ${pesosInWords(e.rata).replace(/ ONLY$/, '')} (PhP${hr.money(e.rata)})`);
-    if (hr.num(e.mobileAllowance)) extras.push(`Monthly Mobile Allowance of ${pesosInWords(e.mobileAllowance).replace(/ ONLY$/, '')} (PhP${hr.money(e.mobileAllowance)})`);
-    if (hr.num(e.magnaCarta)) extras.push(`Magna Carta of ${pesosInWords(e.magnaCarta).replace(/ ONLY$/, '')} (PhP${hr.money(e.magnaCarta)})`);
+    const rata = hr.num(o.rata), mobile = hr.num(o.mobile), magna = hr.num(o.magna); // encoded for this request
+    if (rata) extras.push(`Monthly Representation and Transportation Allowance (RATA) of ${pesosInWords(rata).replace(/ ONLY$/, '')} (PhP${hr.money(rata)})`);
+    if (mobile) extras.push(`Monthly Mobile Allowance of ${pesosInWords(mobile).replace(/ ONLY$/, '')} (PhP${hr.money(mobile)})`);
+    if (magna) extras.push(`Magna Carta of ${pesosInWords(magna).replace(/ ONLY$/, '')} (PhP${hr.money(magna)})`);
   }
   const pay = o.salary === 'Yes' && monthly
     ? <> and {he} {active ? 'is' : 'was'} receiving {rate} {amount(monthly)}{extras.length ? `, ${extras.join(', ')},` : ''}</>

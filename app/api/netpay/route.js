@@ -5,7 +5,7 @@ import { activeSession } from '@/lib/server';
 export const dynamic = 'force-dynamic';
 const r2 = (x) => Math.round((+x || 0) * 100) / 100;
 
-// One employee's pay in a payroll period, for the Certification of Net Take-Home Pay (records staff cannot open
+// One employee's pay in a payroll period, for the Certification of Net Take-Home Pay and the payslip (records staff cannot open
 // the payroll itself, so only this employee's lines are returned).
 export async function GET(req) {
   const s = await activeSession();
@@ -15,6 +15,7 @@ export async function GET(req) {
   const want = url.searchParams.get('period') || '';
   const idx = (await store.get('payroll', 'periods')) || { list: [] };
   const catalog = (await store.get('payroll', 'catalog')) || {};
+  const pset = (await store.get('payroll', 'settings')) || {};
   const periods = [];
   for (const p of [...(idx.list || [])].sort((a, b) => String(b.id).localeCompare(String(a.id)))) {
     const doc = await store.get('payrollperiods', p.id);
@@ -35,5 +36,9 @@ export async function GET(req) {
   for (const [k, v] of Object.entries(e.ded || {}).sort((a, b) => order(a[0]) - order(b[0]))) if (+v) lines.deductions.push({ label: (ded[k] && ded[k].name) || k, amount: r2(v) });
   const gross = r2(lines.earnings.reduce((t, x) => t + x.amount, 0));
   const totalDed = r2(lines.deductions.reduce((t, x) => t + x.amount, 0));
-  return NextResponse.json({ periods: periods.map(({ id, label, status }) => ({ id, label, status })), period: { id: pick.id, label: pick.label, status: pick.status, half1: pick.doc.half1, half2: pick.doc.half2 }, lines, gross, totalDeductions: totalDed, net: r2(gross - totalDed) });
+  const net = r2(gross - totalDed);
+  // the two payouts, split the way the payroll splits them
+  const h2 = pset.split === 'half' ? Math.floor(net * 50) / 100 : Math.floor(net / 2);
+  const emp = { position: e.position || '', dept: e.dept || '', sg: e.sg || '', step: e.step || '' };
+  return NextResponse.json({ emp, payouts: [{ label: pick.doc.half1 || '1st payout', amount: r2(net - h2) }, { label: pick.doc.half2 || '2nd payout', amount: r2(h2) }], periods: periods.map(({ id, label, status }) => ({ id, label, status })), period: { id: pick.id, label: pick.label, status: pick.status, half1: pick.doc.half1, half2: pick.doc.half2 }, lines, gross, totalDeductions: totalDed, net });
 }

@@ -423,3 +423,9 @@ details.more > summary { cursor: pointer; color: var(--brand); font-weight: 600;
 .rep-doc, .rep-doc .title, .rep-doc table, .rep-doc th, .rep-doc td, .rep-doc .sigs, .rep-doc .sigs * { font-family: Verdana, Geneva, 'DejaVu Sans', sans-serif !important; font-size: 12pt; }
 .rep-doc .title { font-size: 14pt; }
 .lh-body .coec-table tr.net td { background: #dbeaf7; }
+.payslip .coec-title { margin-bottom: 4pt; }
+.payslip .ps-period { text-align: center; margin-bottom: 14pt; }
+.lh-body .payslip .coec-table { margin: 0 0 10pt; }
+.lh-body .payslip .ps-info th { text-align: left; background: #eef4fa; width: 16%; white-space: nowrap; }
+.payslip .ps-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 24pt; margin-top: 26pt; }
+.payslip .ps-lbl { margin-bottom: 26pt; font-size: 11pt; }

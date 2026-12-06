@@ -131,7 +131,7 @@ export default function Certificates() {
       {!e && <div className="note noprint">Pick an employee to see the certificate.</div>}
 
       {e && o.kind === 'Certificate of Employment' && <CoeDoc e={e} o={o} settings={settings} controlNo={controlNo} />}
-      {e && o.kind === 'Payslip' && <PayslipDoc e={e} o={o} settings={settings} controlNo={controlNo} pay={netpay} />}
+      {e && o.kind === 'Payslip' && <PayslipDoc o={o} controlNo={controlNo} pay={netpay} />}
       {e && o.kind === 'Certification of Net Take-Home Pay' && <NthpDoc e={e} o={o} settings={settings} controlNo={controlNo} pay={netpay} />}
       {e && o.kind === 'Certificate of Employment with Compensation' && <CoecDoc e={e} o={{ ...o, comp }} settings={settings} controlNo={controlNo} />}
 

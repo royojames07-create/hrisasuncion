@@ -1,60 +1,59 @@
 'use client';
-// Payslip: one employee's earnings, deductions, net pay and the two payouts in a payroll period.
-import { LetterheadPage, ControlNo, OrLine } from '@/components/ui';
-import * as hr from '@/lib/hr';
-import { coeName } from '@/components/CoeDoc';
+// Payslip in the payroll's own format (Payroll > Print payroll & payslips > Payslips), on plain paper
+// (no letterhead), with the control number and O.R. number of released documents.
+const fmt = (n) => (+n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtB = (n) => (Math.abs(+n || 0) < 0.005 ? '' : fmt(n));
+const MAND = ['GSIS_PS', 'HDMF_PS', 'PHIC_PS'];
+const longDate = (d) => (d ? new Date(d + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : '');
 
-const m = (n) => hr.money(n);
-const STATUS = { 'REGULAR - PERMANENT': 'Permanent', CASUAL: 'Casual', TEMPORARY: 'Temporary', COTERMINOUS: 'Coterminous', ELECTIVE: 'Elective' };
+function Li({ l, v, sub }) { return <div className={'li' + (sub ? ' sub' : '')}><span>{l}</span><span className="n">{v}</span></div>; }
 
-export default function PayslipDoc({ e, o, settings, controlNo, pay }) {
-  const lgu = `Local Government Unit of ${settings.lguName.replace(/^Municipality of /, '')}`;
-  if (!pay || !pay.period) return (
-    <LetterheadPage paper={o.paper}><div className="coec"><div className="coec-title">PAYSLIP</div><p className="muted noprint" style={{ color: '#a33' }}>This employee is not in any payroll period yet.</p></div></LetterheadPage>
+export default function PayslipDoc({ o, controlNo, pay }) {
+  const folio = o.paper === 'folio';
+  const page = (inner) => (
+    <div className={'ps-sheet' + (folio ? ' folio' : '')}>
+      <style>{`@media print { @page { size: ${folio ? '8.5in 13in' : 'A4 portrait'}; margin: 0; } }`}</style>
+      {inner}
+    </div>
   );
-  const earn = pay.lines.earnings, ded = pay.lines.deductions;
-  const n = Math.max(earn.length, ded.length, 1);
-  const rows = Array.from({ length: n }, (_, i) => [earn[i], ded[i]]);
-  const sgStep = [e.sg && `SG ${e.sg}`, e.step && `Step ${e.step}`].filter(Boolean).join(' / ');
-  return (
-    <LetterheadPage paper={o.paper}>
-      <div className="coec payslip">
-        <ControlNo no={controlNo} />
-        <div className="coec-title">PAYSLIP</div>
-        <div className="ps-period">For the period <b>{pay.period.label}</b>{pay.period.status === 'final' ? '' : <span className="noprint muted"> (draft payroll)</span>}</div>
-        <table className="coec-table ps-info">
-          <tbody>
-            <tr><th>Name</th><td><b>{coeName(e)}</b></td><th>TIN</th><td>{e.tin || '—'}</td></tr>
-            <tr><th>Position</th><td>{String(e.position || pay.emp?.position || '—').replace(/\(\s+/g, '(').replace(/\s+\)/g, ')')}</td><th>Status</th><td>{STATUS[e.employmentStatus] || e.employmentStatus || '—'}</td></tr>
-            <tr><th>Office</th><td>{e.officeFull || e.office || '—'}</td><th>SG / Step</th><td>{sgStep || '—'}</td></tr>
-          </tbody>
-        </table>
-        <table className="coec-table ps-lines">
-          <colgroup><col style={{ width: '32%' }} /><col style={{ width: '18%' }} /><col style={{ width: '32%' }} /><col style={{ width: '18%' }} /></colgroup>
-          <thead><tr><th>Earnings</th><th>Amount (₱)</th><th>Deductions</th><th>Amount (₱)</th></tr></thead>
-          <tbody>
-            {rows.map(([a, b], i) => (
-              <tr key={i}>
-                <td>{a ? a.label : ''}</td><td className="r">{a ? m(a.amount) : ''}</td>
-                <td>{b ? b.label : (i === 0 ? 'None' : '')}</td><td className="r">{b ? m(b.amount) : (i === 0 ? '—' : '')}</td>
-              </tr>
-            ))}
-            <tr className="tot"><td>GROSS PAY</td><td className="r">{m(pay.gross)}</td><td>TOTAL DEDUCTIONS</td><td className="r">{m(pay.totalDeductions)}</td></tr>
-          </tbody>
-        </table>
-        <table className="coec-table ps-net">
-          <colgroup><col style={{ width: '68%' }} /><col style={{ width: '32%' }} /></colgroup>
-          <tbody>
-            <tr className="tot net"><td>NET PAY</td><td className="r">{m(pay.net)}</td></tr>
-            {(pay.payouts || []).map((x, i) => <tr key={i}><td style={{ paddingLeft: '16pt' }}>{i === 0 ? '1st' : '2nd'} payout ({x.label})</td><td className="r">{m(x.amount)}</td></tr>)}
-          </tbody>
-        </table>
-        <div className="ps-foot">
-          <div className="coec-sign" style={{ marginTop: 0 }}><span className="ps-lbl">Certified correct:</span><b>{o.sigName}</b><span>{o.sigPos}</span><span>{lgu}</span></div>
-          <div className="coec-sign" style={{ marginTop: 0 }}><span className="ps-lbl">Received by:</span><b>{coeName(e)}</b><span>Employee</span><span>Date: ____________________</span></div>
-        </div>
-        <OrLine orNo={o.orNo} orDate={o.orDate} />
+  if (!pay || !pay.period || !pay.slip) return page(<p className="noprint" style={{ color: '#a33' }}>This employee is not in any payroll period yet.</p>);
+  const { entry: e, earnings, deductions, settings: st } = pay.slip;
+  const dmp = Object.fromEntries(deductions.map((d) => [d.code, d]));
+  const em = Object.fromEntries(earnings.map((d) => [d.code, d]));
+  let claims = 0, adj = 0, ded = 0;
+  for (const k in e.claims) claims += +e.claims[k] || 0;
+  for (const k in e.adj) adj += ((em[k] && em[k].sign) ?? 1) * (+e.adj[k] || 0);
+  for (const k in e.ded) ded += +e.ded[k] || 0;
+  const gross = e.rate + e.pera + claims + adj;
+  const adjTypes = earnings.filter((x) => x.kind === 'adj');
+  const ot = adjTypes.filter((x) => /^OT/.test(x.code)), abs = adjTypes.filter((x) => x.sign < 0), oth = adjTypes.filter((x) => x.sign > 0 && !/^OT/.test(x.code) && +e.adj[x.code]);
+  const av = (x) => { const v = +e.adj[x.code] || 0; return v ? (x.sign < 0 ? `(${fmt(v)})` : fmt(v)) : ''; };
+  const ord = (c) => (dmp[c] && dmp[c].order) || 999;
+  const others = Object.keys(e.ded).filter((c) => !MAND.includes(c) && c !== 'WTAX' && +e.ded[c]).sort((a, b) => ord(a) - ord(b));
+  const [p1, p2] = pay.payouts || [];
+  return page(
+    <div className="slip">
+      <div className="ps-ctrl">Control No.: <b>{controlNo || '(given when printed)'}</b></div>
+      <div className="h"><b>{st.lgu || 'MUNICIPALITY OF ASUNCION'}</b><span>{st.province || 'Province of DAVAO DEL NORTE'}</span><div className="t">PAY SLIP</div></div>
+      <div className="who"><span>Name of Employee:</span><b>{e.name}</b><span>Department:</span><b>{e.dept}</b><span>Position:</span><b>{e.position}</b><span>Period Covered:</span><b>{pay.period.label}</b></div>
+      <div className="cols">
+        <div><div className="ch">CLAIMS</div><Li l="BASIC SALARY" v={fmt(e.rate)} /><Li l="PERA" v={fmtB(e.pera)} />
+          {earnings.filter((x) => x.kind === 'claim' && +e.claims[x.code]).map((x) => <Li key={x.code} l={x.name} v={fmt(e.claims[x.code])} />)}</div>
+        <div><div className="ch">ADJUSTMENTS - ADD (DEDUCT)</div><div className="grp">OVERTIME</div>{ot.map((x) => <Li key={x.code} sub l={x.name.replace(/^Overtime – /, '')} v={av(x)} />)}
+          {oth.length > 0 && <><div className="grp">OTHERS</div>{oth.map((x) => <Li key={x.code} sub l={x.name} v={av(x)} />)}</>}
+          <div className="grp">ABSENCES</div>{abs.map((x) => <Li key={x.code} sub l={x.name} v={av(x)} />)}</div>
+        <div><div className="ch">DEDUCTIONS</div><div className="grp">GOVERNMENT CONTRIBUTIONS</div>
+          <Li sub l="GSIS" v={fmtB(e.ded.GSIS_PS)} /><Li sub l="HDMF" v={fmtB(e.ded.HDMF_PS)} /><Li sub l="PHIC" v={fmtB(e.ded.PHIC_PS)} /><Li sub l="Withholding Tax" v={fmtB(e.ded.WTAX)} />
+          <div className="grp">LOANS / ADVANCES</div>{others.length ? others.map((c) => <Li key={c} sub l={(dmp[c] && dmp[c].short) || c} v={fmt(e.ded[c])} />) : <Li sub l="None" v="" />}</div>
+        <div className="net"><div className="ch" style={{ margin: '0 -5pt' }}>NET PAY</div><div className="big"><span>PhP</span><span className="n">{fmt(pay.net)}</span></div>
+          {p1 && <div className="li" style={{ padding: 0 }}><span>{p1.label}</span><span className="n">{fmt(p1.amount)}</span></div>}
+          {p2 && <div className="li" style={{ padding: 0 }}><span>{p2.label}</span><span className="n">{fmt(p2.amount)}</span></div>}</div>
       </div>
-    </LetterheadPage>
+      <div className="tot"><div><span>Total Claims</span><span className="n">{fmt(gross - adj)}</span></div><div><span>Net Adjustments</span><span className="n">{adj ? fmt(adj) : '-'}</span></div><div><span>Total Deductions</span><span className="n">{fmt(ded)}</span></div><div><span>PhP</span><span className="n">{fmt(pay.net)}</span></div></div>
+      {e.remarks && <div className="note"><b>Remarks:</b> {e.remarks}</div>}
+      <div className="note">Employer share (not deducted): GSIS {fmt(e.gov.GSIS_GS)} · ECC {fmt(e.gov.GSIS_ECC)} · Pag-IBIG {fmt(e.gov.HDMF_GS)} · PhilHealth {fmt(e.gov.PHIC_GS)}</div>
+      <div className="foot"><div className="s">Prepared by:<b>{st.preparedBy}</b>{st.preparedByTitle}</div><div className="s">Noted by:<b>{st.notedBy}</b>{st.notedByTitle}</div><div className="rcv">Received by:<div>(Signature Over Printed Name)</div></div></div>
+      <div className="ps-or">O.R. No.: <b>{o.orNo || '__________'}</b> &nbsp; Date: <b>{o.orDate ? longDate(o.orDate) : '__________'}</b></div>
+    </div>
   );
 }

@@ -40,5 +40,11 @@ export async function GET(req) {
   // the two payouts, split the way the payroll splits them
   const h2 = pset.split === 'half' ? Math.floor(net * 50) / 100 : Math.floor(net / 2);
   const emp = { position: e.position || '', dept: e.dept || '', sg: e.sg || '', step: e.step || '' };
-  return NextResponse.json({ emp, payouts: [{ label: pick.doc.half1 || '1st payout', amount: r2(net - h2) }, { label: pick.doc.half2 || '2nd payout', amount: r2(h2) }], periods: periods.map(({ id, label, status }) => ({ id, label, status })), period: { id: pick.id, label: pick.label, status: pick.status, half1: pick.doc.half1, half2: pick.doc.half2 }, lines, gross, totalDeductions: totalDed, net });
+  // what the payroll's own payslip prints (Payroll > Print payroll & payslips > Payslips)
+  const slip = {
+    entry: { name: e.name, position: e.position, dept: e.dept, rate: +e.rate || 0, pera: +e.pera || 0, claims: e.claims || {}, adj: e.adj || {}, ded: e.ded || {}, gov: e.gov || {}, remarks: e.remarks || '' },
+    earnings: catalog.earnings || [], deductions: (catalog.deductions || []).map((d) => ({ code: d.code, name: d.name, short: d.short, order: d.order })),
+    settings: { lgu: pset.lgu || '', province: pset.province || '', preparedBy: pset.preparedBy || '', preparedByTitle: pset.preparedByTitle || '', notedBy: pset.notedBy || '', notedByTitle: pset.notedByTitle || '' },
+  };
+  return NextResponse.json({ slip, emp, payouts: [{ label: pick.doc.half1 || '1st payout', amount: r2(net - h2) }, { label: pick.doc.half2 || '2nd payout', amount: r2(h2) }], periods: periods.map(({ id, label, status }) => ({ id, label, status })), period: { id: pick.id, label: pick.label, status: pick.status, half1: pick.doc.half1, half2: pick.doc.half2 }, lines, gross, totalDeductions: totalDed, net });
 }

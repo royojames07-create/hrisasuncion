@@ -423,9 +423,27 @@ details.more > summary { cursor: pointer; color: var(--brand); font-weight: 600;
 .rep-doc, .rep-doc .title, .rep-doc table, .rep-doc th, .rep-doc td, .rep-doc .sigs, .rep-doc .sigs * { font-family: Verdana, Geneva, 'DejaVu Sans', sans-serif !important; font-size: 12pt; }
 .rep-doc .title { font-size: 14pt; }
 .lh-body .coec-table tr.net td { background: #dbeaf7; }
-.payslip .coec-title { margin-bottom: 4pt; }
-.payslip .ps-period { text-align: center; margin-bottom: 14pt; }
-.lh-body .payslip .coec-table { margin: 0 0 10pt; }
-.lh-body .payslip .ps-info th { text-align: left; background: #eef4fa; width: 16%; white-space: nowrap; }
-.payslip .ps-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 24pt; margin-top: 26pt; }
-.payslip .ps-lbl { margin-bottom: 26pt; font-size: 11pt; }
+/* Payslip: the payroll's own format, on plain paper */
+.ps-sheet { background: #fff; color: #000; width: 210mm; min-height: 148mm; margin: 0 auto 16px; padding: .35in; font-family: Arial, Helvetica, sans-serif; box-shadow: 0 1px 6px rgba(0,0,0,.15); }
+.ps-sheet.folio { width: 8.5in; }
+.ps-sheet .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.slip { border: 1pt solid #000; display: flex; flex-direction: column; font-size: 8.6pt; position: relative; min-height: calc((297mm - .7in - .35in) / 2); }
+.ps-sheet.folio .slip { min-height: calc((13in - .7in - .35in) / 2); }
+.slip .ps-ctrl { position: absolute; top: 4pt; right: 6pt; font-size: 7.5pt; }
+.slip .h { text-align: center; padding: 6pt 0 2pt; } .slip .h b { display: block; font-size: 10.5pt; } .slip .h span { font-size: 8pt; }
+.slip .h .t { font-weight: bold; letter-spacing: .15em; margin-top: 4pt; font-size: 9.5pt; }
+.slip .who { display: grid; grid-template-columns: auto 1fr auto 1fr; gap: 1pt 8pt; padding: 2pt 8pt 5pt; font-size: 8.2pt; align-items: end; }
+.slip .who b { border-bottom: .6pt solid #000; text-align: center; display: block; }
+.slip .cols { display: grid; grid-template-columns: 1fr 1.15fr 1.35fr .95fr; border-top: 1pt solid #000; flex: 1; min-height: 0; }
+.slip .cols > div { border-right: 1pt solid #000; padding: 0 0 3pt; display: flex; flex-direction: column; } .slip .cols > div:last-child { border-right: 0; }
+.slip .ch { text-align: center; font-weight: bold; border-bottom: 1pt solid #000; padding: 2pt; font-size: 8pt; margin-bottom: 3pt; }
+.slip .li { display: flex; justify-content: space-between; gap: 4pt; padding: 0 5pt; line-height: 1.35; } .slip .li.sub { padding-left: 11pt; }
+.slip .grp { font-weight: bold; padding: 2pt 5pt 0; font-size: 8pt; }
+.slip .tot { display: grid; grid-template-columns: 1fr 1.15fr 1.35fr .95fr; border-top: 1pt solid #000; font-weight: bold; }
+.slip .tot > div { border-right: 1pt solid #000; padding: 2pt 5pt; display: flex; justify-content: space-between; } .slip .tot > div:last-child { border-right: 0; }
+.slip .cols > div.net { padding: 0 5pt 6pt; display: flex; flex-direction: column; gap: 5pt; } .slip .net .big { display: flex; justify-content: space-between; font-weight: bold; font-size: 10pt; }
+.slip .foot { border-top: 1pt solid #000; display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 6pt; padding: 4pt 8pt 6pt; font-size: 8pt; }
+.slip .foot .s b { display: block; margin-top: 14pt; } .slip .rcv { align-self: end; text-align: center; } .slip .rcv div { border-top: .6pt solid #000; margin-top: 22pt; font-size: 7.5pt; }
+.slip .note { font-size: 7pt; padding: 0 8pt 3pt; color: #333; }
+.slip .ps-or { font-size: 7.5pt; padding: 3pt 8pt; border-top: .6pt solid #000; }
+@media print { .ps-sheet { box-shadow: none; margin: 0; width: auto; } }

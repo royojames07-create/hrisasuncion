@@ -2,6 +2,9 @@
 import { useState, useEffect } from 'react';
 import BrandMark from '@/components/BrandMark';
 import { APP_NAME } from '@/lib/brand';
+import { Users, ClipboardList, Banknote, Award } from 'lucide-react';
+
+const ORBIT = [['Personnel Records', Users], ['Plantilla', ClipboardList], ['Payroll', Banknote], ['Performance & L&D', Award]];
 
 const UserIcon = () => (
   <svg className="login-field-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 4-6 8-6s8 2 8 6" /></svg>
@@ -63,31 +66,38 @@ export default function Login() {
   return (
     <div className="login-page-wrapper">
       <div className="login-shell">
-        {/* LGU Asuncion side: seals, name, and a rolling-fields landscape in the HRMO blues */}
-        <aside className="login-hero" aria-label="Municipality of Asuncion, Human Resource Management Office">
+        {/* LGU Asuncion side: the HRIS name, and the municipal seal at the centre of the HR modules it brings together */}
+        <aside className="login-hero" aria-label="Human Resource Information System, Municipality of Asuncion">
           <div className="hero-sun" aria-hidden="true" />
+          <div className="hero-grid" aria-hidden="true" />
           <div className="hero-top">
-            <div className="hero-seals">
-              <span className="hero-seal"><img src="/seal.png" alt="Official seal of the Municipality of Asuncion" /></span>
-              <span className="hero-seal"><img src="/hrmo-logo.png" alt="Human Resource Management Office seal" /></span>
+            <div className="hero-brandline">
+              <span className="hero-seal sm"><img src="/seal.png" alt="Official seal of the Municipality of Asuncion" /></span>
+              <span className="hero-seal sm"><img src="/hrmo-logo.png" alt="Human Resource Management Office seal" /></span>
+              <span className="hero-brandtext"><b>LGU-Asuncion</b><span>Human Resource Management Office</span></span>
             </div>
-            <p className="hero-eyebrow">Republic of the Philippines · Province of Davao del Norte</p>
-            <h1 className="hero-title">Municipality of<br /><span>Asuncion</span></h1>
-            <p className="hero-office">Human Resource Management Office</p>
+            <p className="hero-eyebrow"><span className="dot" />Municipality of Asuncion · Davao del Norte</p>
+            <h1 className="hero-title">Human Resource<br /><span>Information System</span></h1>
+            <div className="hero-hris"><span className="hero-hris-badge">HRIS</span><span>Every employee record — from appointment to retirement — in one place.</span></div>
           </div>
-          <div className="hero-bottom">
-            <p className="hero-tag">One home for every employee record — from appointment to retirement.</p>
-            <ul className="hero-chips">
-              <li>Personnel Records</li><li>Plantilla</li><li>Payroll</li><li>Performance &amp; L&amp;D</li>
-            </ul>
+
+          <div className="hero-orbit" aria-hidden="true">
+            <div className="orbit-ring r1" /><div className="orbit-ring r2" /><div className="orbit-glow" />
+            <div className="orbit-spin">
+              {ORBIT.map(([label, Icon], i) => (
+                <div key={label} className="orbit-node" style={{ '--a': `${i * 90 + 45}deg` }}>
+                  <div className="orbit-chip"><Icon size={16} strokeWidth={2.2} /><span>{label}</span></div>
+                </div>
+              ))}
+            </div>
+            <div className="orbit-core"><img src="/seal.png" alt="" /></div>
           </div>
+
+          <p className="hero-foot">Republic of the Philippines · Province of Davao del Norte</p>
           <svg className="hero-land" viewBox="0 0 800 220" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M0 120 C 140 70, 260 150, 400 110 S 660 60, 800 105 L800 220 L0 220Z" fill="rgba(255,255,255,.08)" />
-            <path d="M0 160 C 160 120, 300 185, 470 150 S 700 120, 800 150 L800 220 L0 220Z" fill="rgba(255,255,255,.10)" />
+            <path d="M0 120 C 140 70, 260 150, 400 110 S 660 60, 800 105 L800 220 L0 220Z" fill="rgba(255,255,255,.07)" />
+            <path d="M0 160 C 160 120, 300 185, 470 150 S 700 120, 800 150 L800 220 L0 220Z" fill="rgba(255,255,255,.09)" />
             <path d="M0 192 C 200 170, 380 210, 560 186 S 740 175, 800 186 L800 220 L0 220Z" fill="rgba(15,56,92,.35)" />
-            <g stroke="rgba(255,255,255,.14)" strokeWidth="1.2" fill="none">
-              <path d="M0 205 C 220 190, 420 222, 800 198" /><path d="M0 214 C 240 202, 460 228, 800 210" />
-            </g>
           </svg>
         </aside>
 

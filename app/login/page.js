@@ -59,82 +59,108 @@ export default function Login() {
     setMode('login'); setNotice(d.message);
   }
 
+  const year = new Date().getFullYear();
   return (
     <div className="login-page-wrapper">
-      <div className="login-card">
-        <div className="login-card-left">
-          <div className="login-header">
-            <div className="login-brand-logo"><BrandMark size={38} /></div>
-            <span className="login-brand-text">{APP_NAME}</span>
+      <div className="login-shell">
+        {/* LGU Asuncion side: seals, name, and a rolling-fields landscape in the HRMO blues */}
+        <aside className="login-hero" aria-label="Municipality of Asuncion, Human Resource Management Office">
+          <div className="hero-sun" aria-hidden="true" />
+          <div className="hero-top">
+            <div className="hero-seals">
+              <span className="hero-seal"><img src="/seal.png" alt="Official seal of the Municipality of Asuncion" /></span>
+              <span className="hero-seal"><img src="/hrmo-logo.png" alt="Human Resource Management Office seal" /></span>
+            </div>
+            <p className="hero-eyebrow">Republic of the Philippines · Province of Davao del Norte</p>
+            <h1 className="hero-title">Municipality of<br /><span>Asuncion</span></h1>
+            <p className="hero-office">Human Resource Management Office</p>
           </div>
+          <div className="hero-bottom">
+            <p className="hero-tag">One home for every employee record — from appointment to retirement.</p>
+            <ul className="hero-chips">
+              <li>Personnel Records</li><li>Plantilla</li><li>Payroll</li><li>Performance &amp; L&amp;D</li>
+            </ul>
+          </div>
+          <svg className="hero-land" viewBox="0 0 800 220" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 120 C 140 70, 260 150, 400 110 S 660 60, 800 105 L800 220 L0 220Z" fill="rgba(255,255,255,.08)" />
+            <path d="M0 160 C 160 120, 300 185, 470 150 S 700 120, 800 150 L800 220 L0 220Z" fill="rgba(255,255,255,.10)" />
+            <path d="M0 192 C 200 170, 380 210, 560 186 S 740 175, 800 186 L800 220 L0 220Z" fill="rgba(15,56,92,.35)" />
+            <g stroke="rgba(255,255,255,.14)" strokeWidth="1.2" fill="none">
+              <path d="M0 205 C 220 190, 420 222, 800 198" /><path d="M0 214 C 240 202, 460 228, 800 210" />
+            </g>
+          </svg>
+        </aside>
 
-          {mode === 'login' ? (
-            <form className="login-form-wrapper" onSubmit={submit}>
-              <h2 className="login-form-title">Login</h2>
-              {notice && <div className="login-alert success">{notice}</div>}
-              {error && <div className="login-alert error">{error}</div>}
-              <Field id="username" label="Username">
-                <input id="username" className="login-input" value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Your username" autoComplete="username" required autoFocus={!username} />
-                <UserIcon />
-              </Field>
-              <Field id="pw" label="Password">
-                <input id="pw" className="login-input" type={show ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Your password" autoComplete="current-password" required autoFocus={!!username} />
-                <LockIcon />
-                <button type="button" className="login-show-pw-btn" onClick={() => setShow(!show)}>{show ? 'Hide' : 'Show'}</button>
-              </Field>
-              <button className="login-btn" disabled={busy}>{busy ? <span className="login-spinner" /> : 'Sign In'}</button>
-              <div style={{ textAlign: 'center', marginTop: 14 }}>
-                <button type="button" className="forgot-pw-link" onClick={() => setHelp(!help)}>Forgot your password?</button>
-              </div>
-              {help && <p className="login-hint">Ask the HRIS administrator to reset it. You can change it yourself after signing in.</p>}
-            </form>
-          ) : (
-            <form className="login-form-wrapper" onSubmit={signup}>
-              <h2 className="login-form-title">Create an account</h2>
-              {error && <div className="login-alert error">{error}</div>}
-              <Field id="su-name" label="Full name">
-                <input id="su-name" className="login-input" value={su.name} onChange={(e) => setSu({ ...su, name: e.target.value })} placeholder="e.g. Maria D. Santos" autoComplete="name" required autoFocus />
-                <UserIcon />
-              </Field>
-              <Field id="su-office" label="Office">
-                <input id="su-office" className="login-input" value={su.office} onChange={(e) => setSu({ ...su, office: e.target.value })} placeholder="e.g. MHRMO" required />
-              </Field>
-              <Field id="su-role" label="Role">
-                <select id="su-role" className="login-input" value={su.role} onChange={(e) => setSu({ ...su, role: e.target.value })}>{ROLE_OPTIONS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-              </Field>
-              <Field id="su-user" label="Username">
-                <input id="su-user" className="login-input" value={su.username} onChange={(e) => setSu({ ...su, username: e.target.value.toLowerCase().replace(/\s/g, '') })} placeholder="e.g. msantos" autoComplete="username" required />
-              </Field>
-              <Field id="su-pw" label="Password">
-                <input id="su-pw" className="login-input" type={show ? 'text' : 'password'} value={su.password} onChange={(e) => setSu({ ...su, password: e.target.value })} placeholder="At least 8 characters, letters and numbers" autoComplete="new-password" required />
-                <LockIcon />
-                <button type="button" className="login-show-pw-btn" onClick={() => setShow(!show)}>{show ? 'Hide' : 'Show'}</button>
-              </Field>
-              <Field id="su-pw2" label="Repeat the password">
-                <input id="su-pw2" className="login-input" type={show ? 'text' : 'password'} value={su.confirm} onChange={(e) => setSu({ ...su, confirm: e.target.value })} autoComplete="new-password" required />
-                <LockIcon />
-              </Field>
-              <button className="login-btn" disabled={busy}>{busy ? <span className="login-spinner" /> : 'Request account'}</button>
-              <p className="login-hint">The administrator approves your account and role before you can sign in.</p>
-            </form>
-          )}
+        <main className="login-panel">
+          <div className="login-panel-inner">
+            <div className="login-header">
+              <div className="login-brand-logo"><BrandMark size={34} /></div>
+              <div><span className="login-brand-text">{APP_NAME}</span><span className="login-brand-sub">LGU-Asuncion · HRMO</span></div>
+            </div>
 
-          <div className="login-form-wrapper">
-            <div className="login-divider">or</div>
-            <div className="login-no-account">
+            {mode === 'login' ? (
+              <form className="login-form-wrapper" onSubmit={submit}>
+                <p className="login-greet">Maayong pag-abot!</p>
+                <h2 className="login-form-title">Sign in to your account</h2>
+                <p className="login-form-sub">Use the username and password given by the HRMO.</p>
+                {notice && <div className="login-alert success">{notice}</div>}
+                {error && <div className="login-alert error">{error}</div>}
+                <Field id="username" label="Username">
+                  <input id="username" className="login-input" value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Your username" autoComplete="username" required autoFocus={!username} />
+                  <UserIcon />
+                </Field>
+                <Field id="pw" label="Password">
+                  <input id="pw" className="login-input" type={show ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Your password" autoComplete="current-password" required autoFocus={!!username} />
+                  <LockIcon />
+                  <button type="button" className="login-show-pw-btn" onClick={() => setShow(!show)}>{show ? 'Hide' : 'Show'}</button>
+                </Field>
+                <div className="login-row-end"><button type="button" className="forgot-pw-link" onClick={() => setHelp(!help)}>Forgot your password?</button></div>
+                {help && <p className="login-hint">Ask the HRIS administrator to reset it. You can change it yourself after signing in.</p>}
+                <button className="login-btn" disabled={busy}>{busy ? <span className="login-spinner" /> : <>Sign in <span aria-hidden="true">→</span></>}</button>
+              </form>
+            ) : (
+              <form className="login-form-wrapper" onSubmit={signup}>
+                <p className="login-greet">Join the HRIS</p>
+                <h2 className="login-form-title">Create an account</h2>
+                <p className="login-form-sub">The administrator approves your account and role before you can sign in.</p>
+                {error && <div className="login-alert error">{error}</div>}
+                <Field id="su-name" label="Full name">
+                  <input id="su-name" className="login-input" value={su.name} onChange={(e) => setSu({ ...su, name: e.target.value })} placeholder="e.g. Maria D. Santos" autoComplete="name" required autoFocus />
+                  <UserIcon />
+                </Field>
+                <div className="login-two">
+                  <Field id="su-office" label="Office">
+                    <input id="su-office" className="login-input plain" value={su.office} onChange={(e) => setSu({ ...su, office: e.target.value })} placeholder="e.g. MHRMO" required />
+                  </Field>
+                  <Field id="su-role" label="Role">
+                    <select id="su-role" className="login-input plain" value={su.role} onChange={(e) => setSu({ ...su, role: e.target.value })}>{ROLE_OPTIONS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+                  </Field>
+                </div>
+                <Field id="su-user" label="Username">
+                  <input id="su-user" className="login-input" value={su.username} onChange={(e) => setSu({ ...su, username: e.target.value.toLowerCase().replace(/\s/g, '') })} placeholder="e.g. msantos" autoComplete="username" required />
+                  <UserIcon />
+                </Field>
+                <Field id="su-pw" label="Password">
+                  <input id="su-pw" className="login-input" type={show ? 'text' : 'password'} value={su.password} onChange={(e) => setSu({ ...su, password: e.target.value })} placeholder="At least 8 characters, letters and numbers" autoComplete="new-password" required />
+                  <LockIcon />
+                  <button type="button" className="login-show-pw-btn" onClick={() => setShow(!show)}>{show ? 'Hide' : 'Show'}</button>
+                </Field>
+                <Field id="su-pw2" label="Repeat the password">
+                  <input id="su-pw2" className="login-input" type={show ? 'text' : 'password'} value={su.confirm} onChange={(e) => setSu({ ...su, confirm: e.target.value })} autoComplete="new-password" required />
+                  <LockIcon />
+                </Field>
+                <button className="login-btn" disabled={busy}>{busy ? <span className="login-spinner" /> : 'Request account'}</button>
+              </form>
+            )}
+
+            <div className="login-form-wrapper login-switch">
               {mode === 'login'
                 ? <p>No account yet? <button type="button" className="forgot-pw-link" onClick={() => { setMode('signup'); setError(''); setNotice(''); }}>Create an account</button></p>
                 : <p>Already have an account? <button type="button" className="forgot-pw-link" onClick={() => { setMode('login'); setError(''); }}>Sign in</button></p>}
-              <span className="login-chip"><img src="/seal.png" alt="" width={18} height={18} style={{ borderRadius: '50%', background: '#fff' }} /> HRMO · LGU-Asuncion</span>
             </div>
+            <p className="login-foot">© {year} Human Resource Management Office · Local Government Unit of Asuncion, Davao del Norte</p>
           </div>
-        </div>
-
-        <div className="login-card-right" aria-hidden="true">
-          <div className="right-bg-shape" />
-          <div className="right-bg-watermark" />
-          <div className="right-main-image"><BrandMark size={222} /></div>
-        </div>
+        </main>
       </div>
     </div>
   );

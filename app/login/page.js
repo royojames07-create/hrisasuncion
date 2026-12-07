@@ -90,7 +90,7 @@ export default function Login() {
                 </div>
               ))}
             </div>
-            <div className="orbit-core"><img src="/seal.png" alt="" /></div>
+            <div className="orbit-core"><img src="/hrmo-logo.png" alt="" /></div>
           </div>
 
           <p className="hero-foot">Republic of the Philippines · Province of Davao del Norte</p>

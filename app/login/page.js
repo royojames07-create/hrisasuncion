@@ -101,6 +101,7 @@ export default function Login() {
 
         <main className="login-panel">
           <div className="login-panel-inner">
+            <div className="login-box">
             {mode === 'login' ? (
               <form className="login-form-wrapper" onSubmit={submit}>
                 <p className="login-greet">Maayong pag-abot!</p>
@@ -160,6 +161,7 @@ export default function Login() {
               {mode === 'login'
                 ? <p>No account yet? <button type="button" className="forgot-pw-link" onClick={() => { setMode('signup'); setError(''); setNotice(''); }}>Create an account</button></p>
                 : <p>Already have an account? <button type="button" className="forgot-pw-link" onClick={() => { setMode('login'); setError(''); }}>Sign in</button></p>}
+            </div>
             </div>
             <p className="login-foot">© {year} Human Resource Management Office · Local Government Unit of Asuncion, Davao del Norte</p>
           </div>

@@ -247,11 +247,12 @@ button.sm, .btn.sm { padding: 3px 8px; font-size: 12px; }
 .orbit-core img { width: 100%; height: 100%; object-fit: contain; border-radius: 50%; }
 .orbit-spin { width: 0; height: 0; position: relative; animation: orbit-turn 60s linear infinite; }
 .orbit-node { position: absolute; left: 0; top: 0; transform: rotate(var(--a)) translate(var(--r)) rotate(calc(-1 * var(--a))); }
-.orbit-chip { transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; padding: 8px 13px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
-  background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.3); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 8px 22px rgba(15,56,92,.28); animation: orbit-counter 60s linear infinite; }
-.orbit-chip svg { color: #bfe0f5; }
+.orbit-chip { position: absolute; left: 0; top: 0; width: 0; height: 0; animation: orbit-counter 60s linear infinite; }
+.orbit-dot { position: absolute; left: -24px; top: -24px; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; color: #fff;
+  background: linear-gradient(135deg, rgba(255,255,255,.28), rgba(255,255,255,.10)); border: 1px solid rgba(255,255,255,.4); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 8px 22px rgba(15,56,92,.3); }
+.orbit-label { position: absolute; left: 0; top: 30px; transform: translateX(-50%); white-space: nowrap; font-size: 11.5px; font-weight: 600; letter-spacing: .02em; color: #e6f2fb; text-shadow: 0 1px 6px rgba(15,56,92,.5); }
 @keyframes orbit-turn { to { transform: rotate(360deg); } }
-@keyframes orbit-counter { from { transform: translate(-50%, -50%) rotate(0deg); } to { transform: translate(-50%, -50%) rotate(-360deg); } }
+@keyframes orbit-counter { to { transform: rotate(-360deg); } }
 @media (prefers-reduced-motion: reduce) { .orbit-spin, .orbit-chip { animation: none; } }
 .hero-foot { margin: 0; font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.7); }
 .hero-land { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 150px; z-index: 1; }

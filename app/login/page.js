@@ -86,7 +86,7 @@ export default function Login() {
             <div className="orbit-spin">
               {ORBIT.map(([label, Icon], i) => (
                 <div key={label} className="orbit-node" style={{ '--a': `${i * 90 + 45}deg` }}>
-                  <div className="orbit-chip"><Icon size={16} strokeWidth={2.2} /><span>{label}</span></div>
+                  <div className="orbit-chip"><span className="orbit-dot"><Icon size={20} strokeWidth={2.1} /></span><span className="orbit-label">{label}</span></div>
                 </div>
               ))}
             </div>

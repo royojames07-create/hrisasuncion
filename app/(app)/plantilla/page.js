@@ -1,9 +1,10 @@
 'use client';
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useHR, useCollection, api } from '@/lib/client';
 import { PageHead, Loading, DataTable, Modal, EmpPicker, attempt, toast } from '@/components/ui';
 import { downloadXlsx } from '@/lib/importer';
+import { buildSrp, srpFor, nirText, nirSgText } from '@/lib/srp';
 import * as hr from '@/lib/hr';
 import { titleMismatches, clearWrongIncumbent, wrongIncumbents, PLANTILLA_TYPE, vacateItem, fundItem, positionHistory, historyText, occupantOf, isDeclaredVacant, awaitingDeclaration } from '@/lib/occupancy';
 
@@ -15,8 +16,9 @@ const FIELDS = [
 ];
 
 export default function Plantilla() {
-  const { employees, asOf, loading, error } = useHR();
+  const { employees, asOf, loading, error, settings } = useHR();
   const pl = useCollection('plantilla');
+  const srpCfg = useCollection('srp');
   const [type, setType] = useState('');
   const [state, setState] = useState('');
   const [q, setQ] = useState('');
@@ -26,6 +28,14 @@ export default function Plantilla() {
 
   const matched = useMemo(() => hr.matchPlantilla(pl.rows || [], employees), [pl.rows, employees]);
   const sum = hr.plantillaSummary(matched);
+  // System of Ranking Positions, from these items
+  const srp = useMemo(() => buildSrp(pl.rows || [], (srpCfg.rows || []).find((r) => r.id === 'main'), settings, new Date().getFullYear()), [pl.rows, srpCfg.rows, settings]);
+  // open an item from a link (?item=<id>), e.g. from the System of Ranking Positions
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('item');
+    const r = id && matched.find((x) => x.id === id);
+    if (r) { setEdit({ ...r }); window.history.replaceState(null, '', '/plantilla'); }
+  }, [matched.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const mism = useMemo(() => titleMismatches(matched, employees), [matched, employees]);
   const rows = useMemo(() => {
     const w = q.toUpperCase();
@@ -80,7 +90,7 @@ export default function Plantilla() {
   const unfundedShown = rows.filter((r) => r.type === 'Unfunded');
   const toggle = (id) => setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
 
-  if (loading || error || pl.loading) return <Loading error={error || pl.error} />;
+  if (loading || error || pl.loading || srpCfg.loading) return <Loading error={error || pl.error} />;
   const statusPill = (r) => r.type === 'Unfunded' ? <span className="pill">Unfunded</span> : <span className={'pill ' + (r.effectiveStatus === 'Filled' ? 'ok' : 'warn')}>{r.effectiveStatus}</span>;
 
   return (
@@ -132,6 +142,7 @@ export default function Plantilla() {
           { key: 'office', label: 'Office', render: (r) => r.office || r.officePlantilla },
           { key: 'item', label: 'Item no.', sort: (r) => Number(r.itemNew || r.itemOld) || r.itemNew || r.itemOld, render: (r) => <span className="nowrap" title={r.itemOld && r.itemNew && r.itemOld !== r.itemNew ? `Old item no. ${r.itemOld}` : undefined}>{r.itemNew || r.itemOld}</span> },
           { key: 'position', label: 'Position title' },
+          { key: 'nir', label: 'Next in rank (SRP)', sort: (r) => { const x = srpFor(r, srp); return x ? nirText(x) : '~'; }, render: (r) => { const x = srpFor(r, srp); return x ? <span className="small">{x.isNew ? <span className="pill warn">not yet ranked</span> : x.nir.length ? nirText(x) : <span className="muted">Open</span>}</span> : <span className="small muted">—</span>; } },
           { key: 'incumbent', label: 'Incumbent', sort: (r) => r.empName || r.incumbent || '', render: (r) => r.empId
             ? <span><Link href={`/search?id=${r.empId}`} onClick={(e) => e.stopPropagation()}>{r.empName}</Link>{r.match === 'Linked' ? <span className="pill brand" style={{ marginLeft: 4 }}>linked</span> : r.match && r.match !== 'Exact' && <span className="pill warn" style={{ marginLeft: 4 }} title={`Written in the plantilla as ${r.incumbent}`}>close</span>}{r.effectiveStatus === 'Vacant' && <span className="pill bad" style={{ marginLeft: 4 }}>separated</span>}</span>
             : hr.isNoAppropriation(r) ? <span className="muted">NO APPROPRIATION</span>
@@ -170,6 +181,11 @@ export default function Plantilla() {
               )}
             </div>
           )}
+          {edit.id && (() => { const x = srpFor(edit, srp); return x ? (
+            <div className={'note' + (x.isNew ? ' warn' : '')} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'center' }}>
+              <span className="small"><b>System of Ranking Positions:</b> {x.level} level · next in rank: <b>{nirText(x)}</b>{x.nir.length ? ` (SG ${nirSgText(x)})` : ''}{x.isNew ? ' — new position, not yet ranked' : ''}</span>
+              <Link className="nowrap small" href={`/srp?key=${encodeURIComponent(x.key)}`}>{x.isNew ? 'Rank it' : 'Edit in SRP'}</Link>
+            </div>) : null; })()}
           {edit.id && <Occupancy item={edit} live={live} employees={employees} onDone={() => setEdit(null)} />}
           {edit.id && !edit.occupantId && String(edit.incumbent || '').trim() && !/^VACANT/i.test(String(edit.incumbent).trim()) && !hr.isNoAppropriation(edit) && (
             <label className="f"><span>Employee in records (only to correct the match when the incumbent&rsquo;s name is spelled differently)</span>

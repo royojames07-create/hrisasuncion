@@ -452,3 +452,19 @@ details.more > summary { cursor: pointer; color: var(--brand); font-weight: 600;
 @media print {
   body.print-preview .preview-mark { display: block; position: fixed; top: 45%; left: 50%; transform: translate(-50%, -50%) rotate(-30deg); font: 700 40pt Arial, Helvetica, sans-serif; color: rgba(200, 0, 0, .18); white-space: nowrap; z-index: 9999; pointer-events: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+/* System of Ranking Positions */
+.srp-screen tr.srp-sec td { background: var(--soft); font-weight: 700; font-size: 12px; letter-spacing: .02em; }
+.srp-screen td.r, .srp-screen th.r { text-align: right; }
+.srp-doc { font-family: Verdana, Geneva, 'DejaVu Sans', sans-serif; }
+.srp-doc .srp-title { text-align: center; font-weight: 700; font-size: 12pt; margin-bottom: 12pt; line-height: 1.35; }
+.srp-doc .srp-title span { font-weight: 400; font-size: 10pt; }
+.lh-body .srp-table { width: 100%; border-collapse: collapse; font-size: 8pt; }
+.lh-body .srp-table th, .lh-body .srp-table td { border: .6pt solid #000; padding: 2pt 4pt; vertical-align: middle; font-family: Verdana, Geneva, 'DejaVu Sans', sans-serif; }
+.lh-body .srp-table th { background: #dbeaf7; font-size: 7.5pt; text-align: center; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.lh-body .srp-table td.c { text-align: center; }
+.lh-body .srp-table tr.sec td { font-weight: 700; background: #f1f5f9; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.lh-body .srp-table tr { break-inside: avoid; }
+.srp-doc .srp-sign { display: grid; grid-template-columns: 1fr 1fr; gap: 30pt; margin-top: 24pt; font-size: 10pt; break-inside: avoid; }
+.srp-doc .srp-sign span { display: block; margin-bottom: 26pt; }
+.srp-doc .srp-sign b { display: block; }
+.srp-doc .srp-sign div { margin-top: 8pt; }

@@ -1,7 +1,5 @@
 'use client';
 import { useState, useEffect } from 'react';
-import BrandMark from '@/components/BrandMark';
-import { APP_NAME } from '@/lib/brand';
 import { Users, ClipboardList, Banknote, Award } from 'lucide-react';
 
 const ORBIT = [['Personnel Records', Users], ['Plantilla', ClipboardList], ['Payroll', Banknote], ['Performance & L&D', Award]];
@@ -103,11 +101,6 @@ export default function Login() {
 
         <main className="login-panel">
           <div className="login-panel-inner">
-            <div className="login-header">
-              <div className="login-brand-logo"><BrandMark size={34} /></div>
-              <div><span className="login-brand-text">{APP_NAME}</span><span className="login-brand-sub">LGU-Asuncion · HRMO</span></div>
-            </div>
-
             {mode === 'login' ? (
               <form className="login-form-wrapper" onSubmit={submit}>
                 <p className="login-greet">Maayong pag-abot!</p>

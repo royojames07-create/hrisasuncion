@@ -217,7 +217,7 @@ button.sm, .btn.sm { padding: 3px 8px; font-size: 12px; }
 /* LGU side */
 .login-hero { position: relative; overflow: hidden; color: #fff; padding: 48px 56px 150px; display: flex; flex-direction: column; justify-content: space-between; gap: 32px;
   background: radial-gradient(120% 80% at 100% 0%, rgba(77,167,219,.55) 0%, transparent 55%), linear-gradient(160deg, #1d70b8 0%, #165d99 45%, #0f385c 100%); }
-.login-hero::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .07; background: url(/seal.png) no-repeat; background-size: 620px; background-position: 135% 40%; filter: grayscale(1) brightness(3); }
+.login-hero::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .07; background: url(/seal.png) no-repeat; background-size: min(78%, 560px); background-position: center 46%; filter: grayscale(1) brightness(3); }
 .hero-sun { position: absolute; right: -120px; top: -120px; width: 420px; height: 420px; border-radius: 50%; pointer-events: none;
   background: repeating-conic-gradient(from 0deg, rgba(255,255,255,.07) 0deg 6deg, transparent 6deg 22.5deg); mask: radial-gradient(circle, transparent 34%, #000 35%, #000 68%, transparent 70%); -webkit-mask: radial-gradient(circle, transparent 34%, #000 35%, #000 68%, transparent 70%); }
 .hero-top, .hero-bottom { position: relative; z-index: 2; }
